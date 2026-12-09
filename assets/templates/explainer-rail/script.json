@@ -1,0 +1,22 @@
+{
+  "handle": "@your.brand",
+  "voice": "ru-RU-DmitryNeural",
+  "rate": "+0%",
+  "cta_word": "",
+  "chapters": [
+    {
+      "id": "intro",
+      "label": "Начало",
+      "scene": "DynamicRailScene",
+      "text": "Ваша первая сцена.",
+      "keywords": []
+    },
+    {
+      "id": "cta",
+      "label": "Финал",
+      "scene": "Outro",
+      "text": "Ваша финальная реплика.",
+      "keywords": []
+    }
+  ]
+}

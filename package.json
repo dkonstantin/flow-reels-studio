@@ -1,0 +1,11 @@
+{
+  "name": "alexeev-reels-migrate",
+  "version": "1.0.0",
+  "description": "Standalone studio bundle: HTML5 renderer, character lipsync, Lumean TTS, Telegram bot, prompt builders for GIFs and 9:16 covers",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "lucide-static": "^1.72.0",
+    "puppeteer-core": "^23.0.0"
+  }
+}

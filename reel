@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# reel - Convenient root CLI for Alexeev Reels management
+set -e
+
+DIR="$(cd "$(dirname "$0")" && pwd)"
+export PATH="/opt/homebrew/bin:$PATH"
+
+if [[ "$(uname -s)" == Linux && -z "${CHROME:-}" ]]; then
+  CHROME="${ASSEMBLER_CHROME_PATH:-$(command -v google-chrome || command -v chromium || true)}"
+  export CHROME
+fi
+
+if [ -f "$DIR/.venv/bin/python3" ]; then
+  PYTHON="$DIR/.venv/bin/python3"
+elif [ -f "$DIR/assets/template/.venv/bin/python3" ]; then
+  PYTHON="$DIR/assets/template/.venv/bin/python3"
+else
+  PYTHON="python3"
+fi
+
+exec "$PYTHON" "$DIR/scripts/reels.py" "$@"

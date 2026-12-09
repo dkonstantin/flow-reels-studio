@@ -1,0 +1,41 @@
+{
+  "version": "1.0.0",
+  "rules": [
+    {
+      "id": "L001",
+      "category": "layout",
+      "severity": "critical",
+      "rule": "Запрещено повторять на одной сцене текст внутри GIF и текст соседней плашки буквально или по смыслу.",
+      "check": "qa_audit:no_gif_plate_duplication",
+      "source": "system_baseline",
+      "created_at": "2026-11-11"
+    },
+    {
+      "id": "L002",
+      "category": "layout",
+      "severity": "critical",
+      "rule": "Минимальный кегль текста в кадре строго >= 34px. Запрещены мелкие пояснительные подзаголовки.",
+      "check": "qa_audit:min_font_34px",
+      "source": "system_baseline",
+      "created_at": "2026-11-11"
+    },
+    {
+      "id": "L003",
+      "category": "timing",
+      "severity": "high",
+      "rule": "В каждом ролике чередовать раскладки из 1, 2, 3 и 4 плашек; визуальное событие или микродвижение должно происходить каждую 1.0 секунду.",
+      "check": "planner:layout_diversity",
+      "source": "system_baseline",
+      "created_at": "2026-11-11"
+    },
+    {
+      "id": "L004",
+      "category": "voice",
+      "severity": "critical",
+      "rule": "Перед первой репликой диктора обязательно оставлять 0.40 с чистого lead-in без громких SFX, чтобы плееры не съедали первое слово.",
+      "check": "voice_qa:lead_in_040",
+      "source": "system_baseline",
+      "created_at": "2026-11-11"
+    }
+  ]
+}

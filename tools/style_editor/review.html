@@ -1,0 +1,1063 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Ролики · Поток контента</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="client.css?v=20261121_03">
+  <link rel="stylesheet" href="studio.css?v=20261121_03">
+  <link rel="stylesheet" href="/studio-header.css?v=20261123_01">
+  <link rel="stylesheet" href="review.css?v=20261209_02">
+  <link rel="stylesheet" href="/new_reel_wizard.css?v=20261209_01">
+</head>
+<body class="review-page">
+  <header class="studio-header">
+    <a class="header-brand" href="/review.html">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        <path d="M7 4.5v15L19 12z" fill="currentColor"/>
+      </svg>
+      <span>Поток контента</span>
+    </a>
+    <nav class="header-nav" aria-label="Разделы студии">
+      <button type="button" id="stageSound" class="stage-sound" aria-label="Звук готовности" aria-pressed="false" title="Включить звук готовности">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>
+        </svg>
+      </button>
+      <a href="/review.html" aria-current="page">Ролики</a>
+      <a href="/wizard.html">Мастер стиля</a>
+      <a href="/admin.html">Настройки</a>
+    </nav>
+  </header>
+
+  <!-- Основной 3-колоночный лейаут -->
+  <main class="review-workspace no-reel">
+    <!-- Левая колонка: Ролики в работе / Сделанные -->
+    <aside class="reels-sidebar" aria-label="Список рилсов">
+      <div class="sidebar-header">
+        <h2 class="sidebar-title" id="sidebarTitle">Ролики в работе <span class="counter-badge" id="reelsCount">0</span></h2>
+        <button type="button" class="sidebar-new-btn" id="openNewReelBtn">+ Новый</button>
+      </div>
+
+      <div class="reels-tabs">
+        <button type="button" class="tab-pill active" id="tabActive">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+            <polyline points="2 17 12 22 22 17"></polyline>
+            <polyline points="2 12 12 17 22 12"></polyline>
+          </svg>
+          В работе
+        </button>
+        <button type="button" class="tab-pill" id="tabDone">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+          Готовые
+        </button>
+      </div>
+      <script>
+        (function() {
+          try {
+            var params = new URLSearchParams(location.search);
+            var tab = params.get('tab') || sessionStorage.getItem('flow-review-sidebar-tab');
+            if (tab === 'done') {
+              var a = document.getElementById('tabActive');
+              var d = document.getElementById('tabDone');
+              if (a && d) {
+                a.classList.remove('active');
+                d.classList.add('active');
+              }
+              var title = document.getElementById('sidebarTitle');
+              if (title) {
+                title.innerHTML = 'Готовые ролики <span class="counter-badge" id="reelsCount">0</span>';
+              }
+            }
+          } catch(e) {}
+        })();
+      </script>
+
+      <div class="reels-list" id="reelsList" role="list">
+        <!-- Карточки рилсов генерируются динамически -->
+      </div>
+    </aside>
+
+    <section id="reelWelcome" class="reel-welcome" aria-labelledby="welcomeTitle">
+      <div class="welcome-card">
+        <h1 id="welcomeTitle">Ролики</h1>
+        <p id="welcomeMessage">Загружаем список…</p>
+        <div class="welcome-actions">
+          <button type="button" class="welcome-btn-primary" id="welcomeNewReelBtn">+ Создать новый ролик</button>
+          <a href="/wizard.html?welcome=1" class="welcome-btn-secondary">Мастер настройки с нуля</a>
+        </div>
+        <div class="welcome-checklist" id="welcomeChecklist">
+          <a class="wc-item" data-wc="style" href="/wizard.html">
+            <span class="wc-dot" aria-hidden="true"></span>
+            <span class="wc-label">Стиль студии</span>
+            <span class="wc-val">Проверяем…</span>
+          </a>
+          <a class="wc-item" data-wc="character" href="/admin.html#character">
+            <span class="wc-dot" aria-hidden="true"></span>
+            <span class="wc-label">Персонаж</span>
+            <span class="wc-val">Проверяем…</span>
+          </a>
+          <a class="wc-item" data-wc="voice" href="/admin.html#profile">
+            <span class="wc-dot" aria-hidden="true"></span>
+            <span class="wc-label">Озвучка</span>
+            <span class="wc-val">Проверяем…</span>
+          </a>
+          <a class="wc-item" data-wc="telegram" href="/admin.html#profile">
+            <span class="wc-dot" aria-hidden="true"></span>
+            <span class="wc-label">Telegram в финале</span>
+            <span class="wc-val">Проверяем…</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Центральная колонка: Видеоплеер 9:16 -->
+    <section class="stage-section" aria-label="Видеоплеер">
+      <div class="phone-frame">
+        <div id="picture">
+          <iframe id="hitFrame" title="Разметка элементов кадра" aria-hidden="true" tabindex="-1"></iframe>
+          <video id="movie" playsinline preload="auto"></video>
+          <div id="coverOverlay" class="cover-overlay" hidden title="Нажмите для воспроизведения">
+            <img id="coverImg" class="cover-overlay-img" alt="Обложка">
+          </div>
+          <iframe id="releaseFrame" title="Текущая версия ролика" hidden></iframe>
+          <div class="rv-inspector" id="reviewInspector">
+            <div class="rv-hover-box" id="rvHoverBox" hidden>
+              <span class="rv-hover-tag" id="rvHoverTag"></span>
+            </div>
+            <div class="rv-selected-box" id="mark" hidden>
+              <span class="rv-selected-tag" id="rvSelectedTag" hidden></span>
+            </div>
+            <div class="rv-bg-hint" id="rvBgHint" hidden></div>
+          </div>
+          <div id="eyedropperLoupe" class="eyedropper-loupe" hidden>
+            <span class="eyedropper-dot" id="eyedropperDot"></span>
+            <span class="eyedropper-hex" id="eyedropperHex">#FFFFFF</span>
+          </div>
+          <div id="productionOverlay" class="production-overlay" hidden>
+            <span class="production-ring" aria-hidden="true"></span>
+            <div class="production-copy" role="status" aria-live="polite">
+              <strong id="productionTitle"></strong>
+              <p id="productionText"></p>
+            </div>
+            <div class="production-voice-tracks" id="productionVoiceTracks" hidden></div>
+            <progress id="productionProgress" max="100" aria-label="Готовность GIF" hidden></progress>
+            <output id="productionPercent" aria-hidden="true" hidden></output>
+            <button id="startGifGeneration" type="button" hidden>Запустить генерацию GIF</button>
+            <a id="productionGifSettings" class="production-settings-link" href="/admin.html#gif" hidden>Проверить Kie.ai в Настройках</a>
+            <output id="gifGenerationStatus" role="status"></output>
+          </div>
+        </div>
+      </div>
+
+      <!-- Кастомная панель управления воспроизведением (растянута на ВСЮ ШИРИНУ) -->
+      <div class="actions playback custom-player-bar" id="exportControls">
+        <button type="button" id="play" class="btn-play" title="Воспроизведение" disabled>
+          <svg class="icon-play" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+            <polygon points="6 3 20 12 6 21 6 3"></polygon>
+          </svg>
+        </button>
+
+        <div class="time-display">
+          <output id="clock">0:00</output>
+          <span class="time-sep">/</span>
+          <span id="duration">0:00</span>
+        </div>
+
+        <div class="seek-wrap">
+          <input type="range" id="seek" min="0" max="0" step="1" value="0" aria-label="Кадр">
+        </div>
+
+        <button type="button" id="muteBtn" class="btn-ctrl" title="Звук">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          </svg>
+        </button>
+
+        <button type="button" id="speedBtn" class="btn-ctrl btn-speed" title="Скорость воспроизведения">1x</button>
+
+        <button type="button" id="fullscreenBtn" class="btn-ctrl" title="На весь экран">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Контролы живого предпросмотра (Live) -->
+      <div class="actions playback custom-player-bar" id="liveControls" hidden>
+        <button type="button" id="playRelease" class="btn-play" title="Воспроизведение" disabled>
+          <svg class="icon-play" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+            <polygon points="6 3 20 12 6 21 6 3"></polygon>
+          </svg>
+        </button>
+
+        <div class="time-display">
+          <output id="releaseClock">0:00</output>
+          <span class="time-sep">/</span>
+          <span id="releaseDuration">0:00</span>
+        </div>
+
+        <div class="seek-wrap">
+          <input type="range" id="releaseTime" min="0" max="0" step="1" value="0" aria-label="Кадр предпросмотра" disabled>
+        </div>
+      </div>
+
+      <output id="playerStatus" class="player-status" role="status" hidden></output>
+    </section>
+
+    <!-- Правая колонка: Форма комментария и список правок -->
+    <aside class="review-sidebar">
+      <!-- Переключатель форматов (Instagram, Остальные, Без CTA) -->
+      <div class="platform-switcher" id="platformSwitcher" hidden>
+        <button type="button" class="platform-btn active" data-platform="instagram" aria-label="Instagram">INST</button>
+        <button type="button" class="platform-btn" data-platform="other" title="Универсальная версия для YouTube Shorts и TikTok">ОСТАЛЬНЫЕ</button>
+        <button type="button" class="platform-btn" data-platform="clean" title="Чистая версия без призыва к действию (без CTA)" hidden>БЕЗ CTA</button>
+      </div>
+
+      <!-- Баннер ошибки последнего этапа с быстрым копированием лога для агента -->
+      <div class="stage-error-banner" id="stageErrorBanner" hidden role="alert">
+        <div class="stage-error-head">
+          <span class="stage-error-dot" aria-hidden="true"></span>
+          <strong class="stage-error-title" id="stageErrorTitle">Ошибка этапа</strong>
+        </div>
+        <p class="stage-error-summary" id="stageErrorSummary"></p>
+        <div class="stage-error-actions">
+          <button type="button" class="btn-err-mini is-accent" id="bannerCopyErrBtn">Скопировать лог</button>
+          <button type="button" class="btn-err-mini" id="bannerOpenErrBtn">Подробнее</button>
+          <button type="button" class="btn-err-mini" id="bannerRetryErrBtn">Повторить</button>
+        </div>
+      </div>
+
+      <!-- Кнопка применения сохранённых правок карточек (без лишних рамок и подписей) -->
+      <div class="quick-render-bar" id="quickRenderBar" hidden>
+        <button type="button" class="btn-quick-render" id="triggerQuickRenderBtn">Применить правки</button>
+      </div>
+
+      <!-- Блок готового комплекта (Скачать архив + Открыть описание) -->
+      <div class="final-actions-box" id="finalActionsBox" hidden>
+        <a id="downloadArchiveBtn" class="btn-download-pack" href="#" download>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>Скачать архив</span>
+        </a>
+
+        <button type="button" id="toggleDescriptionsBtn" class="btn-toggle-descriptions">
+          <div class="btn-toggle-left">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+              <polyline points="10 9 9 9 8 9"></polyline>
+            </svg>
+            <span id="toggleDescriptionsText">Открыть описание</span>
+          </div>
+          <svg class="chevron-icon" id="descriptionsChevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+
+        <!-- Раскрывающийся блок описаний и заголовков -->
+        <div class="descriptions-panel" id="descriptionsPanel" hidden>
+          <div id="descriptionsList" class="descriptions-list"></div>
+        </div>
+
+        <div class="final-bottom-actions" id="finalBottomActions">
+          <button type="button" id="sendTgBtn" class="btn-send-tg">
+            <svg class="tg-icon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+              <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 0 0-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.74-.55 2.92-1.27 4.86-2.11 5.83-2.52 2.77-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .37z"></path>
+            </svg>
+            <span id="sendTgBtnText">Отправить в Telegram</span>
+          </button>
+
+          <button type="button" id="deleteReelBtn" class="btn-delete-reel">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+              <line x1="10" y1="11" x2="10" y2="17"></line>
+              <line x1="14" y1="11" x2="14" y2="17"></line>
+            </svg>
+            <span>Удалить выпуск</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Дефолтный блок с информацией и кнопкой добавления -->
+      <div class="review-header-box" id="releaseInfoBox">
+        <h2 id="releaseName" class="release-title">Выпуск</h2>
+        <div class="release-pipeline" id="releasePipeline" aria-label="Этап ролика" hidden>
+          <span class="rp-step" data-rp="1">1. Голос</span>
+          <span class="rp-step" data-rp="2">2. Сцены</span>
+          <span class="rp-step" data-rp="3">3. Черновик</span>
+          <span class="rp-step" data-rp="4">4. Финал</span>
+        </div>
+        <button type="button" id="add" class="btn-add-note is-secondary" disabled>
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          Отметить весь кадр
+        </button>
+        <div class="review-approval" id="reviewApprovalBox" hidden>
+          <button id="approveDraft" type="button" class="btn-add-note" hidden>Утвердить</button>
+          <button id="approveFinal" type="button" class="btn-add-note btn-approve-final" hidden>Утвердить финал и обложку</button>
+          <button id="approveSingle" type="button" class="btn-add-note is-secondary" hidden>Только Instagram</button>
+          <button id="restoreCoverBtn" type="button" class="btn-add-note is-secondary" hidden>Добавить обложку 9:16</button>
+          <p class="approval-hint" id="approvalHint" hidden></p>
+          <output id="approvalStatus" role="status"></output>
+        </div>
+        <div class="cover-workflow-box" id="coverWorkflowBox" hidden>
+          <div class="cover-wf-head">
+            <span class="cover-wf-title">Обложка 9:16</span>
+            <span class="cover-wf-badge" id="coverWorkflowBadge">Ожидается</span>
+          </div>
+          <p class="cover-wf-hint" id="coverWorkflowHint" hidden></p>
+          <div class="cover-wf-actions">
+            <button type="button" id="genCoverKieBtn" class="btn-add-note cover-wf-primary" hidden>Сгенерировать в Kie.ai</button>
+            <label class="cover-upload-zone" id="coverUploadZone" for="coverFileInput">
+              <input type="file" id="coverFileInput" accept="image/png,image/jpeg,image/webp" hidden>
+              <span id="coverUploadLabel">Загрузить превью (PNG / JPG)</span>
+            </label>
+            <button type="button" id="buildPlatformsBtn" class="btn-add-note cover-wf-primary" hidden>Собрать версии (Shorts / TikTok / без CTA)</button>
+            <button type="button" id="skipCoverBuildBtn" class="btn-add-note cover-wf-secondary" hidden>Собрать версии без превью</button>
+          </div>
+          <div class="cover-prompt-wrap" id="coverPromptWrap">
+            <div class="cover-prompt-bar">
+              <button type="button" id="coverPromptToggleBtn" class="cover-prompt-link" aria-expanded="false">Показать промпт</button>
+              <div class="cover-prompt-tools">
+                <button type="button" id="refreshCoverPromptBtn" class="cover-prompt-link">Вариант</button>
+                <button type="button" id="copyCoverPromptBtn" class="cover-prompt-link is-accent">Скопировать</button>
+              </div>
+            </div>
+            <div id="coverPromptPanel" class="cover-prompt-panel" hidden>
+              <textarea id="coverPromptText" class="cover-prompt-box" rows="4" readonly aria-label="Промпт для обложки 9:16"></textarea>
+            </div>
+          </div>
+          <output id="coverWorkflowStatus" class="cover-workflow-status" role="status"></output>
+        </div>
+      </div>
+
+      <!-- Панель правки карточки / заметки к кадру -->
+      <form id="note" class="comment-card" aria-labelledby="noteHeading" hidden>
+        <div class="comment-card-header">
+          <div class="comment-header-text">
+            <h2 id="noteHeading" class="comment-title">Карточка</h2>
+            <p id="location" class="comment-subtitle"></p>
+          </div>
+          <div class="comment-header-right">
+            <span id="ceSavePill" class="ce-save-pill" hidden>Сохранено</span>
+            <button type="button" class="ce-close-x" id="ceCloseBtn" title="Закрыть (Esc)" aria-label="Закрыть">×</button>
+          </div>
+        </div>
+
+        <!-- Переключатель режимов: ручная правка карточки или правка для агента -->
+        <div class="card-editor-tabs" id="cardEditorTabs" hidden>
+          <button type="button" class="ce-tab active" data-ce-mode="edit" id="ceTabEdit">Редактор</button>
+          <button type="button" class="ce-tab" data-ce-mode="comment" id="ceTabComment">Агенту</button>
+        </div>
+
+        <div class="form-field" id="targetField">
+          <div class="select-wrapper">
+            <svg class="select-icon-left" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+              <polyline points="2 17 12 22 22 17"></polyline>
+              <polyline points="2 12 12 17 22 12"></polyline>
+            </svg>
+            <select id="target" aria-label="Выбранный элемент"></select>
+            <svg class="select-chevron" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Прямой редактор выбранной карточки -->
+        <div class="card-editor-panel" id="cardEditorPanel" hidden>
+          <div class="ce-section" id="ceMediaSection" hidden>
+            <div class="ce-row-head">
+              <span class="field-label">Масштаб</span>
+              <div class="ce-head-right">
+                <span class="ce-value-badge" id="ceZoomVal">100%</span>
+                <button type="button" class="ce-reset-link" id="ceZoomReset">Сброс</button>
+              </div>
+            </div>
+            <div class="ce-slider-row">
+              <button type="button" class="ce-step-btn" id="ceZoomMinus" title="Отдалить">−</button>
+              <input type="range" id="ceZoomRange" min="40" max="260" step="5" value="100" aria-label="Масштаб GIF">
+              <button type="button" class="ce-step-btn" id="ceZoomPlus" title="Приблизить">+</button>
+            </div>
+            <div class="ce-fit-row">
+              <button type="button" class="ce-fit-pill" data-fit="contain" id="ceFitContain">Вписать</button>
+              <button type="button" class="ce-fit-pill" data-fit="cover" id="ceFitCover">Заполнить</button>
+            </div>
+            <div class="ce-xy-grid">
+              <label class="ce-xy-field">
+                <span>X <b id="cePosXVal">0%</b></span>
+                <input type="range" id="cePosX" min="-60" max="60" step="1" value="0">
+              </label>
+              <label class="ce-xy-field">
+                <span>Y <b id="cePosYVal">0%</b></span>
+                <input type="range" id="cePosY" min="-60" max="60" step="1" value="0">
+              </label>
+            </div>
+          </div>
+
+          <div class="ce-section" id="ceTextSection" hidden>
+            <div class="ce-input-field">
+              <textarea id="ceCardText" rows="2" maxlength="180" placeholder="Текст плашки" aria-label="Текст плашки"></textarea>
+            </div>
+            <div class="ce-two-col">
+              <div class="ce-input-field">
+                <input type="text" id="ceCardKpi" maxlength="48" placeholder="Доп. строка" aria-label="Доп. строка">
+              </div>
+              <div class="ce-input-field">
+                <input type="text" id="ceCardNum" maxlength="16" placeholder="Цифра" aria-label="Цифра">
+              </div>
+            </div>
+            <div class="ce-row-head">
+              <span class="field-label">Шрифт</span>
+              <div class="ce-head-right">
+                <span class="ce-value-badge" id="ceTextScaleVal">100%</span>
+                <button type="button" class="ce-reset-link" id="ceTextScaleReset">100%</button>
+              </div>
+            </div>
+            <div class="ce-slider-row">
+              <input type="range" id="ceTextScaleRange" min="60" max="135" step="5" value="100" aria-label="Размер шрифта">
+            </div>
+            <div class="ce-icon-block" id="ceIconBlock">
+              <div class="ce-row-head">
+                <span class="field-label">Иконка</span>
+                <div class="ce-head-right">
+                  <button type="button" class="ce-reset-link" id="ceIconToggleBtn">Выбрать</button>
+                  <button type="button" class="ce-reset-link ce-danger-link" id="ceIconClearBtn" hidden>Убрать</button>
+                </div>
+              </div>
+              <div class="ce-icon-current" id="ceIconCurrent">
+                <span class="ce-icon-preview" id="ceIconPreview"></span>
+                <span class="ce-icon-name" id="ceIconName">Без иконки</span>
+              </div>
+              <div class="ce-icon-picker" id="ceIconPicker" hidden>
+                <input type="search" id="ceIconSearch" class="ce-icon-search" placeholder="Поиск (молния, brain, gpt...)" autocomplete="off">
+                <div class="ce-icon-grid" id="ceIconGrid"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="ce-section" id="ceSimpleSection" hidden>
+            <div class="ce-row-head">
+              <span class="field-label" id="ceSimpleLabel">Текст</span>
+              <button type="button" class="ce-reset-link ce-danger-link" id="ceSimpleRemoveBtn" hidden>Убрать</button>
+            </div>
+            <div class="ce-input-field" id="ceSimpleInputWrap" hidden>
+              <input type="text" id="ceSimpleInput" maxlength="48" placeholder="Введите текст">
+            </div>
+            <div class="ce-input-field" id="ceSimpleTextareaWrap" hidden>
+              <textarea id="ceSimpleTextarea" rows="3" maxlength="120" placeholder="Текст (перенос строки — Enter)"></textarea>
+            </div>
+          </div>
+
+          <div class="ce-section" id="ceColorSection">
+            <div class="ce-row-head">
+              <span class="field-label">Фон плашки</span>
+              <button type="button" class="ce-reset-link" id="ceBgReset">Авто</button>
+            </div>
+            <div class="ce-color-row">
+              <input type="color" id="ceBgColorPicker" class="ce-color-input" value="#FFFFFF" aria-label="Цвет плашки">
+              <input type="text" id="ceBgHexInput" class="ce-hex-input" maxlength="9" placeholder="#HEX">
+              <button type="button" class="ce-eyedropper-btn" id="ceEyedropperBtn" title="Пипетка">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2 22l1-1h3l9-9"></path>
+                  <path d="M3 21v-3l9-9"></path>
+                  <path d="M14.5 5.5l4 4"></path>
+                  <path d="M12 8l6.5-6.5a2.12 2.12 0 0 1 3 3L15 11"></path>
+                </svg>
+                <span>Пипетка</span>
+              </button>
+            </div>
+            <div class="ce-swatches" id="ceBgSwatches">
+              <button type="button" class="ce-swatch" data-hex="#FFFFFF" style="background:#FFFFFF" title="Белый"></button>
+              <button type="button" class="ce-swatch" data-hex="#F4F2EE" style="background:#F4F2EE" title="Бумага"></button>
+              <button type="button" class="ce-swatch" data-hex="#18181B" style="background:#18181B" title="Тёмный"></button>
+              <button type="button" class="ce-swatch" data-hex="#FD3820" style="background:#FD3820" title="Акцент"></button>
+              <button type="button" class="ce-swatch" data-hex="#FFE600" style="background:#FFE600" title="Жёлтый"></button>
+            </div>
+            <div class="ce-ink-row" id="ceInkRow" hidden>
+              <div class="ce-ink-btns">
+                <button type="button" class="ce-fit-pill active" data-ink="">Текст: авто</button>
+                <button type="button" class="ce-fit-pill" data-ink="#111111">Чёрный</button>
+                <button type="button" class="ce-fit-pill" data-ink="#FFFFFF">Белый</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="ce-section" id="ceBadgeSection" hidden>
+            <div class="ce-input-field">
+              <input type="text" id="ceCardBadge" maxlength="64" placeholder="Подпись поверх GIF (необязательно)" aria-label="Подпись поверх GIF">
+            </div>
+          </div>
+
+          <output id="ceStatus" class="ce-status" role="status"></output>
+
+          <div class="ce-actions">
+            <button type="button" class="btn-cancel ce-revert-btn" id="ceRevertBtn" title="Вернуть исходный вид этой карточки">Сбросить</button>
+            <button type="button" class="primary btn-save-note" id="ceSaveEditBtn">Сохранить правку</button>
+          </div>
+        </div>
+
+        <div id="noteCommentFields">
+          <div class="form-field">
+            <textarea id="instruction" rows="3" required maxlength="1200" placeholder="Опишите правку для агента..."></textarea>
+          </div>
+
+          <div class="form-actions-row actions">
+            <button type="button" id="cancel" class="btn-cancel">Отмена</button>
+            <button type="submit" class="primary btn-save-note">Сохранить правку</button>
+          </div>
+        </div>
+      </form>
+
+      <!-- Список сохраненных правок -->
+      <div class="notes-container" id="notesContainer">
+        <ol id="notes" class="notes-list"></ol>
+      </div>
+
+      <!-- Нижний блок: Кнопка "Скопировать промпт для правок", опущенная в самый низ -->
+      <div class="sidebar-bottom" id="sidebarBottom">
+        <div class="prompt-preview-bar" id="promptPreviewBar" hidden>
+          <span class="prompt-preview-label">Промпт для агента</span>
+          <button type="button" id="togglePromptPreview" class="btn-prompt-preview-toggle" aria-expanded="false">Показать текст</button>
+        </div>
+        <textarea id="promptLivePreview" class="prompt-live-preview" rows="5" readonly hidden aria-label="Предпросмотр сформированного промпта правок"></textarea>
+        <button type="button" id="copy" class="btn-copy-prompt" disabled>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <polyline points="1 20 1 14 7 14"></polyline>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+          </svg>
+          <span>Скопировать промпт для правок</span>
+          <span class="prompt-count-badge" id="promptCountBadge" hidden>0</span>
+        </button>
+
+        <output id="status" class="copy-status" role="status"></output>
+        <textarea id="fallback" aria-label="Промпт для копирования" rows="6" readonly hidden></textarea>
+      </div>
+    </aside>
+  </main>
+
+  <script src="release_player.js?v=20261121_03" defer></script>
+  <script src="/stage-sound.js?v=20261123_01" defer></script>
+  <script src="review.js?v=20261209_02" defer></script>
+  <script src="/preset_preview.js?v=20261201_02" defer></script>
+  <script src="/new_reel_wizard.js?v=20261209_02" defer></script>
+  <script>
+    // Железный перехватчик: убирает любой текст из кнопок play/playRelease
+    (function() {
+      const playSvg = '<svg class="icon-play" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>';
+      const pauseSvg = '<svg class="icon-pause" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>';
+      
+      function cleanButton(btn) {
+        if (!btn) return;
+        const text = btn.textContent.trim().toLowerCase();
+        if (text.includes('пуск') || text.includes('пу') || text.includes('play')) {
+          btn.innerHTML = playSvg;
+        } else if (text.includes('пауз') || text.includes('стоп') || text.includes('pause') || text.includes('stop')) {
+          btn.innerHTML = pauseSvg;
+        }
+      }
+
+      const obs = new MutationObserver(mutations => {
+        for (const m of mutations) {
+          if (m.target && (m.target.id === 'play' || m.target.id === 'playRelease' || m.target.closest?.('#play, #playRelease'))) {
+            const btn = m.target.id ? m.target : m.target.closest('#play, #playRelease');
+            cleanButton(btn);
+          }
+        }
+      });
+
+      document.addEventListener('DOMContentLoaded', () => {
+        ['play', 'playRelease'].forEach(id => {
+          const b = document.getElementById(id);
+          if (b) {
+            cleanButton(b);
+            obs.observe(b, { childList: true, characterData: true, subtree: true });
+          }
+        });
+      });
+    })();
+  </script>
+  <!-- Модальное окно ошибки сборки с логом для копирования в агента -->
+  <div class="modal-backdrop" id="errorModal" hidden>
+    <div class="modal-box error-modal-box" role="dialog" aria-modal="true" aria-labelledby="errorModalTitle">
+      <div class="modal-header">
+        <div class="modal-danger-icon">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#FF5A5A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          </svg>
+        </div>
+        <div class="error-modal-head-text">
+          <h2 id="errorModalTitle" class="modal-title">Ошибка на этапе сборки</h2>
+          <p class="modal-subtitle" id="errorModalSubtitle"></p>
+        </div>
+      </div>
+
+      <div class="modal-body">
+        <p class="error-modal-summary" id="errorModalSummary"></p>
+        <div class="error-log-wrap">
+          <div class="error-log-bar">
+            <span>Лог ошибки</span>
+            <span id="errorModalCmd" class="error-log-cmd"></span>
+          </div>
+          <pre id="errorModalLog" class="error-modal-log"></pre>
+        </div>
+      </div>
+
+      <div class="modal-footer error-modal-footer">
+        <button type="button" class="btn-cancel" id="closeErrorModalBtn">Закрыть</button>
+        <button type="button" class="btn-cancel" id="retryErrorModalBtn">Повторить этап</button>
+        <button type="button" class="btn-confirm-tg accent" id="copyErrorLogBtn">Скопировать лог для агента</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно подтверждения удаления выпуска -->
+  <div class="modal-backdrop" id="deleteModal" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+      <div class="modal-header">
+        <div class="modal-danger-icon">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#FF4D4D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+            <line x1="12" y1="9" x2="12" y2="13"></line>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+        </div>
+        <div>
+          <h2 id="deleteModalTitle" class="modal-title">Удалить выпуск?</h2>
+          <p class="modal-subtitle" id="deleteModalSubtitle"></p>
+        </div>
+      </div>
+
+      <div class="modal-body">
+        <p class="modal-warning-text">
+          Это действие полностью удалит выпуск, проект, исходники и все отрендеренные видео (Instagram, TikTok, Shorts, обложку). Восстановить файлы будет невозможно.
+        </p>
+
+        <label class="modal-checkbox-row">
+          <input type="checkbox" id="deleteGifsCheckbox" class="modal-checkbox">
+          <div class="checkbox-text-wrap">
+            <span class="checkbox-main-text">Удалить сгенерированные GIF-стикеры</span>
+            <span class="checkbox-sub-text">По умолчанию GIF остаются в общей библиотеке assets/gifs для повторного использования в других роликах. Отметьте, только если хотите безвозвратно стереть эти GIF.</span>
+          </div>
+        </label>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" id="cancelDeleteBtn">Отмена</button>
+        <button type="button" class="btn-confirm-delete" id="confirmDeleteBtn">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+          </svg>
+          <span id="confirmDeleteBtnText">Удалить выпуск</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно статуса отправки в Telegram -->
+  <div class="modal-backdrop" id="telegramModal" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="tgModalTitle">
+      <div class="modal-header">
+        <div class="modal-status-icon success" id="tgModalIconWrap">
+          <svg id="tgModalIconSuccess" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#D8F828" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+          <svg id="tgModalIconError" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#FF5A5A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" hidden>
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          </svg>
+        </div>
+        <div>
+          <h2 id="tgModalTitle" class="modal-title">Отправка в Telegram</h2>
+          <p class="modal-subtitle" id="tgModalSubtitle"></p>
+        </div>
+      </div>
+
+      <div class="modal-body">
+        <p class="modal-warning-text" id="tgModalBodyText"></p>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-confirm-tg accent" id="closeTgModalBtn">Понятно</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Мастер создания нового ролика (пошаговый конструктор) -->
+  <div class="modal-backdrop" id="newReelModal" hidden>
+    <div class="modal-box nrw-modal" role="dialog" aria-modal="true" aria-labelledby="nrwTitleHeading">
+      <div class="nrw-head">
+        <div>
+          <span class="nrw-kicker" id="nrwStepLabel">Шаг 1 из 6</span>
+          <h2 id="nrwTitleHeading">Название и шаблон</h2>
+        </div>
+        <button type="button" class="nrw-close" id="nrwCloseBtn" aria-label="Закрыть">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="nrw-progress-block" id="nrwProgressBlock">
+        <div class="nrw-bar"><div class="nrw-bar-fill" id="nrwBarFill" style="width:17%"></div></div>
+        <nav class="nrw-steps" id="nrwStepsNav" aria-label="Этапы создания ролика">
+          <button type="button" class="nrw-step-tab active" data-step="1"><span class="nrw-step-num">1</span><span>Название</span></button>
+          <button type="button" class="nrw-step-tab" data-step="2"><span class="nrw-step-num">2</span><span>Персонаж</span></button>
+          <button type="button" class="nrw-step-tab" data-step="3"><span class="nrw-step-num">3</span><span>Фон</span></button>
+          <button type="button" class="nrw-step-tab" data-step="4"><span class="nrw-step-num">4</span><span>GIF</span></button>
+          <button type="button" class="nrw-step-tab" data-step="5"><span class="nrw-step-num">5</span><span>Озвучка</span></button>
+          <button type="button" class="nrw-step-tab" data-step="6"><span class="nrw-step-num">6</span><span>Описания</span></button>
+        </nav>
+      </div>
+
+      <div class="nrw-body">
+        <!-- Шаг 1: Название и шаблон -->
+        <div class="nrw-pane" data-pane="1">
+          <label class="nrw-field">
+            <span>Название</span>
+            <input type="text" id="nrwTitle" class="nrw-title-input" maxlength="160" placeholder="Почему промпты не работают">
+          </label>
+
+          <div class="nrw-slug-row">
+            <span>slug:</span>
+            <input type="text" id="nrwSlug" maxlength="64" placeholder="auto-slug">
+          </div>
+
+          <div class="nrw-block">
+            <span class="nrw-sub-label">Шаблон</span>
+            <div class="nrw-format-grid" id="nrwFormatCards">
+              <button type="button" class="nrw-format-card" data-fmt="tactile">
+                <span class="nrw-fmt-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="18" height="8" rx="2"/>
+                    <rect x="3" y="13" width="8" height="8" rx="2"/>
+                    <rect x="13" y="13" width="8" height="8" rx="2"/>
+                  </svg>
+                </span>
+                <span class="nrw-fmt-text">
+                  <strong>Стандартный 2D</strong>
+                  <small>Бенто-карточки</small>
+                </span>
+              </button>
+              <button type="button" class="nrw-format-card" data-fmt="explainer">
+                <span class="nrw-fmt-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="5" y1="4" x2="5" y2="20"/>
+                    <circle cx="5" cy="7" r="2" fill="currentColor"/>
+                    <circle cx="5" cy="17" r="1.5"/>
+                    <rect x="10" y="4" width="11" height="6" rx="2"/>
+                    <rect x="10" y="14" width="11" height="6" rx="2"/>
+                  </svg>
+                </span>
+                <span class="nrw-fmt-text">
+                  <strong>2D этапы</strong>
+                  <small>Рельсы слева</small>
+                </span>
+              </button>
+            </div>
+          </div>
+          <details class="nrw-extra-details nrw-preset-details" id="nrwPresetDetails" hidden>
+            <summary class="nrw-extra-summary">
+              <span class="nrw-extra-summary-main">
+                <strong>Пресет дизайна</strong>
+                <small>По желанию — переопределить палитру, карточки и стиль ролика</small>
+              </span>
+              <span class="nrw-extra-summary-val" id="nrwPresetSummaryVal">Текущий дизайн студии</span>
+            </summary>
+            <div class="nrw-extra-body">
+              <div class="nrw-preset-grid" id="nrwPresetGrid"></div>
+            </div>
+          </details>
+        </div>
+
+        <!-- Шаг 2: Персонаж -->
+        <div class="nrw-pane" data-pane="2" hidden>
+          <div class="nrw-skin-grid" id="nrwSkinGrid"></div>
+        </div>
+
+        <!-- Шаг 3: Фон сцен ролика -->
+        <div class="nrw-pane" data-pane="3" hidden>
+          <div class="nrw-bg-grid" id="nrwBgGrid">
+            <button type="button" class="nrw-bg-card" data-bgmode="auto">
+              <span class="nrw-bg-swatch nrw-bg-swatch-auto" aria-hidden="true">
+                <i class="nrw-sw-band" data-sw="paper">
+                  <i class="nrw-sw-mini-dot"></i>
+                  <i class="nrw-sw-mini-card"></i>
+                </i>
+                <i class="nrw-sw-band" data-sw="dark">
+                  <i class="nrw-sw-mini-dot"></i>
+                  <i class="nrw-sw-mini-card"></i>
+                </i>
+                <i class="nrw-sw-band" data-sw="red">
+                  <i class="nrw-sw-mini-dot"></i>
+                  <i class="nrw-sw-mini-card"></i>
+                </i>
+              </span>
+              <span class="nrw-bg-meta">
+                <strong>Авто</strong>
+                <small>Чередование</small>
+              </span>
+            </button>
+            <button type="button" class="nrw-bg-card" data-bgmode="paper">
+              <span class="nrw-bg-swatch" data-sw-preview="paper" aria-hidden="true">
+                <i class="nrw-sw-line"></i>
+                <i class="nrw-sw-dot"></i>
+                <i class="nrw-sw-card"></i>
+              </span>
+              <span class="nrw-bg-meta">
+                <strong>Белый</strong>
+                <small>Все сцены</small>
+              </span>
+            </button>
+            <button type="button" class="nrw-bg-card" data-bgmode="dark">
+              <span class="nrw-bg-swatch" data-sw-preview="dark" aria-hidden="true">
+                <i class="nrw-sw-line"></i>
+                <i class="nrw-sw-dot"></i>
+                <i class="nrw-sw-card"></i>
+              </span>
+              <span class="nrw-bg-meta">
+                <strong>Чёрный</strong>
+                <small>Все сцены</small>
+              </span>
+            </button>
+            <button type="button" class="nrw-bg-card" data-bgmode="red">
+              <span class="nrw-bg-swatch" data-sw-preview="red" aria-hidden="true">
+                <i class="nrw-sw-line"></i>
+                <i class="nrw-sw-dot"></i>
+                <i class="nrw-sw-card"></i>
+              </span>
+              <span class="nrw-bg-meta">
+                <strong>Акцент</strong>
+                <small>Все сцены</small>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Шаг 4: Количество GIF -->
+        <div class="nrw-pane" data-pane="4" hidden>
+          <div class="nrw-gif-cards" id="nrwGifPills">
+            <button type="button" class="nrw-gif-card" data-gif="4">
+              <strong>4</strong>
+              <span>Минимум</span>
+            </button>
+            <button type="button" class="nrw-gif-card" data-gif="8">
+              <strong>8</strong>
+              <span>Баланс</span>
+            </button>
+            <button type="button" class="nrw-gif-card" data-gif="12">
+              <strong>12</strong>
+              <span>Насыщенно</span>
+            </button>
+            <button type="button" class="nrw-gif-card" data-gif="14">
+              <strong>14</strong>
+              <span>Максимум</span>
+            </button>
+          </div>
+
+          <div class="nrw-gif-slider-row">
+            <span class="nrw-sub-label">Число</span>
+            <input type="range" id="nrwGifRange" class="nrw-gif-range" min="0" max="14" step="1" aria-label="Точное число GIF">
+            <label class="nrw-gif-custom" title="Точное число GIF от 0 до 14">
+              <input type="number" id="nrwGifCustomInput" min="0" max="14" step="1" aria-label="Своё количество GIF">
+              <span>шт</span>
+            </label>
+          </div>
+
+          <details class="nrw-extra-details" id="nrwExtraDetails">
+            <summary class="nrw-extra-summary">
+              <span class="nrw-extra-summary-left">
+                <svg class="nrw-extra-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+                <span>Дополнительно: стиль GIF и фоновая музыка</span>
+              </span>
+              <span class="nrw-extra-summary-val" id="nrwExtraSummaryVal"></span>
+            </summary>
+
+            <div class="nrw-extra-body">
+              <div class="nrw-extra-section">
+                <div class="nrw-extra-head">
+                  <span class="nrw-sub-label">Стиль GIF-анимации</span>
+                  <button type="button" class="nrw-inline-action" id="nrwCustomGifToggle">Свой стиль текстом</button>
+                </div>
+                <div class="nrw-gif-style-grid" id="nrwGifStyleGrid" role="radiogroup" aria-label="Стиль GIF-анимации"></div>
+                <div class="nrw-custom-gif-box" id="nrwCustomGifBox" hidden>
+                  <textarea id="nrwCustomGifInput" class="nrw-cta-text" rows="2" maxlength="400" placeholder="Опишите желаемый стиль GIF для этого ролика: палитра, графика, настроение и детали…"></textarea>
+                </div>
+              </div>
+
+              <div class="nrw-extra-section">
+                <div class="nrw-extra-head">
+                  <span class="nrw-sub-label">Фоновая музыка</span>
+                  <label class="nrw-upload-mini-btn" for="nrwMusicUploadInput">
+                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                      <line x1="12" y1="5" x2="12" y2="19"></line>
+                      <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                    <span>Добавить треки</span>
+                    <input type="file" id="nrwMusicUploadInput" accept="audio/*,.mp3,.wav,.m4a,.ogg" multiple hidden>
+                  </label>
+                </div>
+                <div class="nrw-music-list" id="nrwMusicList" role="radiogroup" aria-label="Фоновый трек для ролика"></div>
+                <output id="nrwMusicStatus" class="nrw-music-status" role="status"></output>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <!-- Шаг 5: Озвучка -->
+        <div class="nrw-pane" data-pane="5" hidden>
+          <div class="nrw-mode-tabs" id="nrwVoiceTabs">
+            <button type="button" class="nrw-mode-tab active" data-vmode="text">Текст (озвучит ИИ)</button>
+            <button type="button" class="nrw-mode-tab" data-vmode="audio">Готовое аудио</button>
+          </div>
+
+          <div id="nrwAudioBlock" hidden>
+            <label class="nrw-dropzone" id="nrwDropzone">
+              <input type="file" id="nrwMainAudioInput" accept="audio/*,.m4a,.mp3,.wav,.ogg">
+              <strong id="nrwMainAudioLabel">Основная озвучка</strong>
+              <span>WAV, MP3, M4A, OGG · до 24 МБ</span>
+            </label>
+          </div>
+
+          <div id="nrwVoiceProviderWrap" hidden>
+            <label class="nrw-field" for="nrwVoiceProvider">
+              Сервис озвучки
+              <select id="nrwVoiceProvider"></select>
+            </label>
+          </div>
+          <p class="nrw-cta-hint" id="nrwVoiceProviderHint" hidden>
+            Текст можно сохранить сейчас. Для автоматической озвучки подключите сервис в настройках студии.
+          </p>
+
+          <label class="nrw-field">
+            <div class="nrw-label-row">
+              <span id="nrwScriptLabel">Вставьте текст озвучки</span>
+              <span id="nrwScriptEstimate"></span>
+            </div>
+            <textarea id="nrwScript" class="nrw-script-area" rows="5"></textarea>
+          </label>
+
+          <details class="nrw-cta-details" id="nrwCtaDetails">
+            <summary><span id="nrwCtaSummaryText">Призыв к действию для озвучки ИИ (по желанию)</span></summary>
+            <p class="nrw-cta-hint" id="nrwCtaHint">Основная озвучка и каждый заполненный призыв будут отдельными дорожками. Нужна только основа — оставьте оба поля пустыми.</p>
+            <div class="nrw-cta-grid nrw-cta-grid-2">
+              <div class="nrw-cta-card" id="nrwIgCtaCard">
+                <div class="nrw-cta-card-head">
+                  <span class="nrw-cta-title">Instagram Reels</span>
+                  <div class="nrw-cta-file-actions">
+                    <label class="nrw-cta-pick" id="nrwIgCtaPick">
+                      <input type="file" id="nrwIgCtaInput" accept="audio/*,.m4a,.mp3,.wav,.ogg" hidden>
+                      <span id="nrwIgCtaLabel">Выбрать аудио</span>
+                    </label>
+                    <button type="button" class="nrw-cta-clear" id="nrwIgCtaClear" aria-label="Удалить аудио Instagram" hidden>
+                      <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+                <input type="text" id="nrwIgCtaTarget" class="nrw-cta-target" maxlength="100" placeholder="На экране: слово или цель (напр. ГАЙД)" aria-label="Слово или цель на экране для Instagram Reels">
+                <textarea id="nrwIgCtaText" class="nrw-cta-text" rows="2" maxlength="2000" placeholder="Текст призыва для Instagram…" aria-label="Текст озвучки призыва для Instagram Reels"></textarea>
+              </div>
+
+              <div class="nrw-cta-card" id="nrwOtherCtaCard">
+                <div class="nrw-cta-card-head">
+                  <span class="nrw-cta-title">YouTube и TikTok</span>
+                  <div class="nrw-cta-file-actions">
+                    <label class="nrw-cta-pick" id="nrwOtherCtaPick">
+                      <input type="file" id="nrwOtherCtaInput" accept="audio/*,.m4a,.mp3,.wav,.ogg" hidden>
+                      <span id="nrwOtherCtaLabel">Выбрать аудио</span>
+                    </label>
+                    <button type="button" class="nrw-cta-clear" id="nrwOtherCtaClear" aria-label="Удалить аудио для YouTube и TikTok" hidden>
+                      <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+                <input type="text" id="nrwOtherCtaTarget" class="nrw-cta-target" maxlength="120" placeholder="На экране: ссылка или место (напр. site.ru, если не тг-бот)" aria-label="Ссылка или место на экране для YouTube и TikTok">
+                <textarea id="nrwOtherCtaText" class="nrw-cta-text" rows="2" maxlength="2000" placeholder="Текст призыва для YouTube и TikTok…" aria-label="Текст озвучки призыва для YouTube и TikTok"></textarea>
+              </div>
+            </div>
+            <label class="nrw-cta-single-check" id="nrwIgOnlyWrap">
+              <input type="checkbox" id="nrwIgOnlyCheck">
+              <span>Собирать только 1 версию для Instagram (без версии для YouTube и TikTok)</span>
+            </label>
+          </details>
+        </div>
+
+        <!-- Шаг 6: Описания (необязательно) -->
+        <div class="nrw-pane" data-pane="6" hidden>
+          <label class="nrw-field">
+            <span>Instagram</span>
+            <textarea id="nrwDescIg" class="nrw-desc-area" rows="4" placeholder="Текст поста (необязательно)"></textarea>
+          </label>
+
+          <label class="nrw-field">
+            <div class="nrw-label-row">
+              <span>YouTube и TikTok</span>
+              <button type="button" class="nrw-copy-link" id="nrwCopyIgToOtherBtn">Из Instagram</button>
+            </div>
+            <textarea id="nrwDescOther" class="nrw-desc-area" rows="4" placeholder="Общее описание (необязательно)"></textarea>
+          </label>
+        </div>
+
+        <!-- Шаг 7: Готово -->
+        <div class="nrw-pane" data-pane="7" hidden>
+          <div class="nrw-prompt-card">
+            <div class="nrw-done-row">
+              <span class="nrw-done-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </span>
+              <h3>Параметры сохранены</h3>
+            </div>
+            <div class="nrw-chips" id="nrwResultChips"></div>
+            <textarea class="nrw-prompt-box" id="nrwPromptOutput" rows="8" readonly></textarea>
+            <div class="nrw-result-actions">
+              <button type="button" class="nrw-btn-primary" id="nrwCopyPromptBtn">Скопировать промпт</button>
+              <button type="button" class="nrw-btn-secondary" id="nrwAutoVoiceBtn" hidden>Озвучить сейчас</button>
+              <button type="button" class="nrw-btn-secondary" id="nrwOpenReelBtn">Открыть</button>
+            </div>
+            <output id="nrwResultStatus" class="nrw-status" role="status"></output>
+          </div>
+        </div>
+      </div>
+
+      <output id="nrwStatus" class="nrw-status nrw-status-banner" role="status"></output>
+
+      <div class="nrw-footer" id="nrwFooter">
+        <button type="button" class="nrw-btn-secondary" id="nrwBackBtn" hidden>Назад</button>
+        <div class="nrw-footer-actions">
+          <button type="button" class="nrw-btn-secondary" id="nrwSkipDescBtn" hidden>Создать сразу</button>
+          <button type="button" class="nrw-btn-primary" id="nrwNextBtn">Далее</button>
+          <button type="button" class="nrw-btn-primary" id="nrwCreateBtn" hidden>Создать ролик</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

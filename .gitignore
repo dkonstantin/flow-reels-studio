@@ -1,0 +1,124 @@
+# ==============================================================================
+# Git Ignore для Alexeev Reels (flow-reels)
+# ==============================================================================
+
+# 1. Зависимости и виртуальные окружения (устанавливаются через ./setup.sh)
+node_modules/
+**/node_modules/
+.venv/
+/.flow-reels-*
+venv/
+ENV/
+
+# 2. Секреты и локальные API ключи (хранить только локально в .env)
+.env
+*.env.local
+
+# 3. Служебные файлы macOS и операционных систем
+.DS_Store
+**/.DS_Store
+Thumbs.db
+.Spotlight-V100
+.Trashes
+
+# 4. Python кэш компиляции
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# 5. Кэши Remotion, Webpack и служебные блокировки
+.cache/
+**/.cache/
+.remotion/
+**/.remotion/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.index.lock
+.memory.lock
+
+# 6. Временные кадры рендера
+**/out/
+still_*.jpg
+still_*.png
+
+# 7. Папки готовых роликов, выпусков и материалов (exports/ и reels/)
+exports/*
+!exports/.gitkeep
+reels/*
+!reels/assets
+!reels/char
+!reels/exports
+!reels/templates
+!reels/.gitkeep
+
+# 8. Сгенерированные GIF-стикеры (в репозитории хранится только пустой index.json и образцы стилей)
+assets/gifs/*
+!assets/gifs/index.json
+!assets/gifs/.gitkeep
+!assets/gifs/samples/
+!assets/gifs/samples/*
+assets/gifs/.downloads/
+
+# 9. Готовые видеоролики и рендеры (в любом месте проекта)
+*.mp4
+*.mov
+*.avi
+*.webm
+*.mkv
+*.m4v
+
+# 10. Превью, контактные листы и обложки выпусков
+*_contact_sheet.jpg
+*_scene_review.jpg
+*_cover.png
+*_cover.jpg
+cover_9x16.png
+cover_9x16.jpg
+contact_sheet*.jpg
+scene_review*.jpg
+
+# 11. Временные аудиодорожки диктора и субтитры конкретных роликов
+voice.wav
+!/assets/calibration/voice.wav
+voice_raw.mp3
+voice_*.wav
+voice_*.mp3
+words.json
+alignment.csv
+subtitles.srt
+subtitles.vtt
+subtitles.lrc
+
+# 12. Пользовательские видеоматериалы в библиотеке
+library/videos/*
+!library/videos/.gitkeep
+
+# 13. Локальные профили Chrome и история обложек
+memory/cover_history.json
+.assembler/
+
+# Портреты клиента для локальных выпусков
+/char/portraits/
+/char/skins/
+/char/outfits/
+/char/sprites/
+/char/pose*.png
+/assets/templates/explainer-rail/public/char/
+/tools/style_editor/avatar.png
+/tools/style_editor/setup-complete.json
+
+/music/studio/
+/.cache/
+
+# Личные медиа, добавленные пользователем
+/music/*
+!/music/.gitkeep
+/sfx/*
+!/sfx/AGENT_GUIDE.md
+/assets/audio/cta/*.wav
+/assets/audio/cta/*.mp3
+/assets/audio/cta/*.words.json

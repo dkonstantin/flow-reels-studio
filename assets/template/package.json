@@ -1,0 +1,11 @@
+{
+  "name": "alexeev-reels",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "stills": "node render.mjs --stills 20,110,200,330,520,700,900,1040,1180",
+    "render": "node render.mjs && python3 sfx.py --bed && ffmpeg -y -v error -i out/video.mp4 -i out/sfx.wav -c:v copy -c:a aac -b:a 192k -shortest out/reel.mp4"
+  },
+  "dependencies": { "puppeteer-core": "^23.0.0" }
+}

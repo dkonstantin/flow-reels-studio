@@ -1,0 +1,46 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<!-- global SVG filters: grunge ink for stamps -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <filter id="grunge" x="-15%" y="-25%" width="130%" height="150%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="3" seed="11" result="big"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.6" numOctaves="2" seed="4" result="fine"/>
+      <feComposite in="big" in2="fine" operator="arithmetic" k1="0" k2="0.65" k3="0.55" k4="0" result="mix"/>
+      <feColorMatrix in="mix" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -4.2 0 0 0 3.15" result="mask"/>
+      <feComposite in="SourceGraphic" in2="mask" operator="in" result="inked"/>
+      <feDisplacementMap in="inked" in2="fine" scale="4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+</svg>
+<div id="stage"></div>
+<script src="src/theme_tokens.js"></script>
+<script src="src/theme.js"></script>
+<script src="src/engine.js"></script>
+<script src="src/components.js"></script>
+<script src="src/components_ru.js"></script>
+<script src="src/scene_data.js"></script>
+<script>
+  if (!window.SCENE_PLAN) {
+    document.write('<script src="src/scenes_a.js"><\/script><script src="src/scenes_b.js"><\/script>');
+  }
+</script>
+<script src="src/plan_runner.js"></script>
+<script>
+  const stage = document.getElementById('stage');
+  const q = new URLSearchParams(location.search);
+  window.PLATFORM = q.get('platform') || 'instagram';
+  E.build(stage);
+  buildGlobals(stage);
+  window.DURATION = E.duration();
+  window.CUES = E.cues;
+  seek(q.has('f') ? +q.get('f') : 0);
+  window.READY = (window.E && E.waitAssets ? E.waitAssets() : document.fonts.ready).then(() => true);
+</script>
+</body>
+</html>

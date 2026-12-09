@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Flow Reels — Дизайн-система и Визуальные стандарты</title>
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Caveat:wght@700&family=JetBrains+Mono:wght@400;600;700&family=Manrope:wght@400;600;800&family=Playfair+Display:ital,wght@1,500;1,700&display=swap" rel="stylesheet">
+  
+  <style>
+    /* Local font fallbacks */
+    @font-face { font-family: 'BebasLocal'; src: url('assets/template/fonts/BebasNeue-Cyrillic.ttf') format('truetype'); font-weight: 400; }
+    @font-face { font-family: 'ManropeLocal'; src: url('assets/template/fonts/Manrope[wght].ttf') format('truetype'); font-weight: 400 800; }
+    @font-face { font-family: 'PlayfairItLocal'; src: url('assets/template/fonts/PlayfairDisplay-Italic[wght].ttf') format('truetype'); font-style: italic; font-weight: 500; }
+    @font-face { font-family: 'MonoLocal'; src: url('assets/template/fonts/JetBrainsMono[wght].ttf') format('truetype'); font-weight: 400 700; }
+    @font-face { font-family: 'CaveatLocal'; src: url('assets/template/fonts/Caveat[wght].ttf') format('truetype'); font-weight: 700; }
+
+    :root {
+      /* Theme backgrounds */
+      --paper: #F4F2EE;
+      --paper-dot: rgba(0, 0, 0, 0.075);
+      --dark: #0E0E12;
+      --dark-dot: rgba(255, 255, 255, 0.09);
+      --alert: #E62A14;
+      --alert-dot: rgba(0, 0, 0, 0.16);
+
+      /* Core ink & ui */
+      --ink: #111111;
+      --ink-2: #2A2A2A;
+      --mute: #8A877E;
+      --faint: #C9C6BE;
+      --line: #DAD6CD;
+      --card-bg: #FFFFFF;
+
+      /* Dynamic Accent (default: Red) */
+      --accent: #FD3820;
+      --accent-dark: #C92A14;
+      --accent-soft: #FFF0EE;
+      --accent-glow: rgba(253, 56, 32, 0.35);
+
+      /* Typography */
+      --font-display: 'BebasLocal', 'Bebas Neue', Impact, sans-serif;
+      --font-body: 'ManropeLocal', 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-serif-it: 'PlayfairItLocal', 'Playfair Display', Georgia, serif;
+      --font-mono: 'MonoLocal', 'JetBrains Mono', Menlo, monospace;
+      --font-hand: 'CaveatLocal', 'Caveat', cursive;
+
+      /* Halftone shadow pattern */
+      --ht-size: 8px 8px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    body {
+      background-color: #121216;
+      color: #E2E0D8;
+      font-family: var(--font-body);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    /* Top Navigation Bar */
+    .top-nav {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      background: rgba(18, 18, 22, 0.94);
+      backdrop-filter: blur(14px);
+      border-bottom: 2px solid #222228;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 36px;
+    }
+
+    .brand-title {
+      font-family: var(--font-display);
+      font-size: 28px;
+      letter-spacing: 1.5px;
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      background: var(--accent);
+      color: #FFFFFF;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 22px;
+    }
+
+    .nav-links a {
+      color: #8A877E;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      transition: color 0.15s ease;
+    }
+
+    .nav-links a:hover {
+      color: #FFFFFF;
+    }
+
+    /* Container */
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 40px 36px 120px;
+    }
+
+    /* Section Headers */
+    .section {
+      margin-top: 70px;
+      padding-top: 30px;
+      border-top: 1px solid #282830;
+    }
+
+    .section-tag {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .section-title {
+      font-family: var(--font-display);
+      font-size: 44px;
+      letter-spacing: 1px;
+      color: #FFFFFF;
+      line-height: 1.1;
+      margin-bottom: 12px;
+    }
+
+    .section-desc {
+      color: #A09E96;
+      font-size: 15px;
+      max-width: 820px;
+      margin-bottom: 32px;
+    }
+
+    /* Controls: Theme & Palette Switcher */
+    .controls-panel {
+      background: #1A1A20;
+      border: 2px solid #2A2A34;
+      border-radius: 18px;
+      padding: 24px 28px;
+      margin-bottom: 40px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 32px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .control-label {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: #88857C;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    .pill-btn {
+      background: #24242E;
+      border: 2px solid #363644;
+      color: #E2E0D8;
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .pill-btn:hover {
+      border-color: #555566;
+    }
+
+    .pill-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .palette-swatches {
+      display: flex;
+      gap: 10px;
+    }
+
+    .swatch-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 3px solid transparent;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .swatch-btn:hover {
+      transform: scale(1.15);
+    }
+
+    .swatch-btn.active {
+      border-color: #FFFFFF;
+      box-shadow: 0 0 12px var(--accent-glow);
+    }
+
+    /* Grid & Cards */
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 24px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+      gap: 28px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(480px, 1fr));
+      gap: 32px;
+    }
+
+    /* Interactive Showcase Stage */
+    .stage-wrapper {
+      position: relative;
+      border-radius: 28px;
+      border: 4px solid #2A2A34;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      background: var(--paper);
+      transition: background-color 0.25s ease;
+    }
+
+    .stage-bg-paper {
+      background-color: var(--paper);
+      background-image: radial-gradient(var(--paper-dot) 1.6px, transparent 1.8px);
+      background-size: 36px 36px;
+      color: var(--ink);
+    }
+
+    .stage-bg-dark {
+      background-color: var(--dark);
+      background-image: radial-gradient(var(--dark-dot) 1.6px, transparent 1.8px);
+      background-size: 36px 36px;
+      color: #FFFFFF;
+    }
+
+    .stage-bg-alert {
+      background-color: var(--alert);
+      background-image: radial-gradient(var(--alert-dot) 1.6px, transparent 1.8px);
+      background-size: 36px 36px;
+      color: #FFFFFF;
+    }
+
+    .stage-inner {
+      padding: 44px;
+      min-height: 520px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* Halftone Drop Shadow (Signature risograph style) */
+    .ht-shadow {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background-image: radial-gradient(#111111 2.4px, transparent 2.6px);
+      background-size: var(--ht-size);
+      transform: translate(16px, 16px);
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .ht-shadow.dark-theme {
+      background-image: radial-gradient(rgba(255, 255, 255, 0.26) 2.2px, transparent 2.4px);
+    }
+
+    /* Real Card Component (900px standard in 1080p, scaled here) */
+    .demo-card-container {
+      position: relative;
+      display: inline-block;
+      margin-bottom: 24px;
+      z-index: 2;
+    }
+
+    .demo-card {
+      position: relative;
+      z-index: 3;
+      background: #FFFFFF;
+      border: 4px solid #111111;
+      border-radius: 22px;
+      padding: 24px 28px;
+      color: #111111;
+      width: 100%;
+      max-width: 640px;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .demo-card.dark {
+      background: #1B1B1C;
+      border-color: #36363E;
+      color: #FFFFFF;
+    }
+
+    .demo-card.highlight {
+      transform: scale(1.04);
+      border-color: var(--accent);
+      background: #FFFFFF;
+    }
+
+    .demo-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      border-bottom: 2px solid rgba(0, 0, 0, 0.08);
+      padding-bottom: 10px;
+    }
+
+    .demo-card.dark .demo-card-header {
+      border-bottom-color: rgba(255, 255, 255, 0.1);
+    }
+
+    .mac-dots {
+      display: flex;
+      gap: 7px;
+    }
+
+    .mac-dot {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+    }
+    .mac-dot.r { background: #FF5F57; }
+    .mac-dot.y { background: #FEBC2E; }
+    .mac-dot.g { background: #28C840; }
+
+    .card-num-badge {
+      display: inline-block;
+      background: #111111;
+      color: #FFFFFF;
+      font-family: var(--font-display);
+      font-size: 22px;
+      padding: 4px 12px;
+      border-radius: 8px;
+      letter-spacing: 1px;
+      line-height: 1;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-family: var(--font-display);
+      font-size: 46px;
+      line-height: 0.95;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+      -webkit-text-stroke: 1.2px currentColor;
+      paint-order: stroke fill;
+    }
+
+    .card-subtitle {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      color: var(--mute);
+      letter-spacing: 0.5px;
+    }
+
+    /* Subtitles Zone Demo */
+    .captions-demo-box {
+      font-family: var(--font-body);
+      font-size: 34px;
+      line-height: 1.25;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      max-width: 680px;
+      margin-bottom: 24px;
+      text-align: left;
+    }
+
+    .captions-demo-box .line {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .captions-demo-box .keyword {
+      font-family: var(--font-serif-it);
+      font-style: italic;
+      color: var(--accent);
+      font-size: 42px;
+      font-weight: 500;
+      vertical-align: baseline;
+      letter-spacing: -0.01em;
+      padding: 0 4px;
+    }
+
+    .stage-bg-dark .captions-demo-box .keyword {
+      color: #FFE600;
+      border: 2px solid #FFE600;
+      border-radius: 6px;
+      padding: 2px 8px;
+      background: rgba(255, 230, 0, 0.12);
+    }
+
+    .stage-bg-alert .captions-demo-box,
+    .stage-bg-alert .captions-demo-box .keyword {
+      color: #FFFFFF !important;
+      border-color: #FFFFFF !important;
+    }
+
+    /* Handwritten Lettering (Caveat) */
+    .lettering-demo {
+      font-family: var(--font-hand);
+      font-size: 34px;
+      font-weight: 700;
+      line-height: 0.96;
+      letter-spacing: -0.01em;
+      white-space: pre-line;
+      margin-top: 14px;
+      color: #111111;
+    }
+
+    .stage-bg-dark .lettering-demo { color: #FFE600; }
+    .stage-bg-alert .lettering-demo { color: #FFFFFF; }
+
+    /* Stamps with SVG Grunge */
+    .stamp-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .stamp-badge {
+      display: inline-block;
+      font-family: var(--font-display);
+      font-size: 26px;
+      font-weight: 400;
+      letter-spacing: 1.5px;
+      padding: 6px 18px 4px;
+      border-radius: 12px;
+      border: 3.5px solid #111111;
+      white-space: nowrap;
+      text-transform: uppercase;
+      -webkit-text-stroke: 1.2px currentColor;
+      paint-order: stroke fill;
+      transform: rotate(-2.5deg);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+      background: #FFFFFF;
+      color: #111111;
+    }
+
+    .stamp-badge.accent {
+      background: var(--accent);
+      border-color: #111111;
+      color: #FFFFFF;
+      transform: rotate(3deg);
+    }
+
+    .stamp-badge.yellow {
+      background: #FFE600;
+      border-color: #111111;
+      color: #111111;
+      transform: rotate(-4deg);
+    }
+
+    .stamp-badge.alert {
+      background: #111111;
+      border-color: #111111;
+      color: #FFE600;
+      transform: rotate(2deg);
+    }
+
+    /* Character Poses Gallery */
+    .char-card {
+      background: #1A1A22;
+      border: 2px solid #282834;
+      border-radius: 20px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .char-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--accent);
+    }
+
+    .char-img-wrap {
+      background: radial-gradient(circle at 50% 60%, #2A2A36, #16161C);
+      height: 380px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .char-img-wrap img {
+      height: 94%;
+      object-fit: contain;
+      filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.6));
+      transition: transform 0.25s ease;
+    }
+
+    .char-card:hover .char-img-wrap img {
+      transform: scale(1.05);
+    }
+
+    .char-info {
+      padding: 20px 22px;
+    }
+
+    .char-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 4px;
+    }
+
+    .char-name {
+      font-family: var(--font-display);
+      font-size: 26px;
+      color: #FFFFFF;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+    }
+
+    .char-desc {
+      font-size: 13px;
+      color: #8C8A82;
+      line-height: 1.4;
+    }
+
+    /* Outro Circular Avatar */
+    .avatar-circle-demo {
+      width: 170px;
+      height: 170px;
+      border-radius: 50%;
+      position: relative;
+      background: #FFFFFF;
+      margin: 0 auto 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    .avatar-circle-demo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+    }
+
+    .avatar-ring-dashed {
+      position: absolute;
+      inset: -9px;
+      border: 3.5px dashed var(--accent);
+      border-radius: 50%;
+      animation: spinDashed 24s linear infinite;
+    }
+
+    @keyframes spinDashed {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* Icons Gallery */
+    .icons-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 16px;
+    }
+
+    .icon-card {
+      background: #181820;
+      border: 2px solid #282834;
+      border-radius: 14px;
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+
+    .icon-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    .icon-img-box {
+      width: 52px;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+    }
+
+    .icon-img-box img, .icon-img-box svg {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    .icon-name {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: #E2E0D8;
+    }
+
+    .icon-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: #7A7870;
+      margin-top: 2px;
+    }
+
+    /* Outro Profiles Gallery */
+    .outro-card {
+      background: #1A1A22;
+      border: 2px solid #282834;
+      border-radius: 20px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .outro-img-wrap {
+      height: 220px;
+      background: #000;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .outro-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .outro-info {
+      padding: 20px 24px;
+    }
+
+    .outro-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+    }
+
+    .outro-title {
+      font-family: var(--font-display);
+      font-size: 26px;
+      color: #FFFFFF;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+    }
+
+    .outro-desc {
+      font-size: 13px;
+      color: #8C8A82;
+      line-height: 1.45;
+    }
+
+    /* Interactive Cursor Button Demo */
+    .cursor-interactive-btn {
+      position: relative;
+      background: #111111;
+      color: #FFFFFF;
+      border: 3.5px solid #111111;
+      border-radius: 14px;
+      padding: 12px 28px;
+      font-family: var(--font-display);
+      font-size: 26px;
+      letter-spacing: 1px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 4px 4px 0 #333333;
+      transition: all 0.15s ease;
+    }
+
+    .cursor-interactive-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 2px 2px 0 #333333;
+    }
+
+    #animated-cursor {
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      pointer-events: none;
+      z-index: 100;
+      transition: transform 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2), opacity 0.3s ease;
+      filter: drop-shadow(2px 6px 12px rgba(0, 0, 0, 0.5));
+    }
+
+    /* Code Snippet Box */
+    .code-box {
+      background: #0B0B0E;
+      border: 1px solid #24242C;
+      border-radius: 12px;
+      padding: 16px 20px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: #A9B7C6;
+      overflow-x: auto;
+      line-height: 1.6;
+      margin-top: 14px;
+    }
+
+    .code-box .keyword { color: #CC7832; }
+    .code-box .string { color: #6A8759; }
+    .code-box .number { color: #6897BB; }
+    .code-box .prop { color: #9876AA; }
+
+    /* Footer */
+    footer {
+      margin-top: 100px;
+      padding: 40px 0;
+      border-top: 1px solid #222228;
+      text-align: center;
+      color: #6A6860;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.5px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- SVG Filters for Grunge Halftone and Stamp Distortion -->
+  <svg width="0" height="0" style="position: absolute;">
+    <defs>
+      <filter id="grunge" x="-10%" y="-10%" width="120%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="4" result="noise" />
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="5" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </defs>
+  </svg>
+
+  <!-- Top Navigation -->
+  <nav class="top-nav">
+    <div class="brand-title">
+      <span>FLOW REELS</span>
+      <span class="brand-badge">DESIGN SYSTEM 5.2</span>
+    </div>
+    <div class="nav-links">
+      <a href="#canvas">Основы</a>
+      <a href="#typography">Типографика</a>
+      <a href="#mascot">Персонаж</a>
+      <a href="#cards">Bento-сетки</a>
+      <a href="#stamps">Штампы</a>
+      <a href="#gifs">GIF-стикеры</a>
+      <a href="#subtitles">Субтитры</a>
+      <a href="#icons">Иконки</a>
+      <a href="#outro">CTA-финал</a>
+    </div>
+  </nav>
+
+  <div class="container">
+
+    <!-- Hero Introduction -->
+    <div style="margin-bottom: 40px;">
+      <div class="section-tag">Живой визуальный регламент студии</div>
+      <h1 style="font-family: var(--font-display); font-size: 68px; line-height: 0.95; letter-spacing: 1px; color: #FFFFFF; margin-bottom: 16px;">
+        ГРАФИЧЕСКИЕ ЭЛЕМЕНТЫ И СТАНДАРТЫ СТИЛЯ
+      </h1>
+      <p style="color: #9E9C94; font-size: 16px; max-width: 900px; line-height: 1.6;">
+        Интерактивный эталон для кодовой сборки вертикальных роликов <strong style="color: #FFFFFF;">Tactile Kinetic</strong> и <strong style="color: #FFFFFF;">Explainer Rail</strong>.
+        Все представленные компоненты, шрифты, отступы, палитры и позы соответствуют правилам сборки в <code style="font-family: var(--font-mono); color: var(--accent);">design-system.json</code>.
+      </p>
+    </div>
+
+    <!-- Live Controls: Background & Palette Switcher -->
+    <div class="controls-panel">
+      <div class="control-group">
+        <span class="control-label">Фон холста:</span>
+        <button class="pill-btn active" onclick="setCanvasTheme('paper')">Paper (Бумага)</button>
+        <button class="pill-btn" onclick="setCanvasTheme('dark')">Dark Mode (Код/Техно)</button>
+        <button class="pill-btn" onclick="setCanvasTheme('alert')">Alert (Красный акцент)</button>
+      </div>
+
+      <div class="control-group">
+        <span class="control-label">Цветовая палитра темы:</span>
+        <div class="palette-swatches">
+          <button class="swatch-btn active" style="background: #FD3820;" title="Фирменный красный" onclick="setAccentColor('red', '#FD3820', '#C92A14')"></button>
+          <button class="swatch-btn" style="background: #FF5722;" title="Неоновый оранжевый" onclick="setAccentColor('orange', '#FF5722', '#D84315')"></button>
+          <button class="swatch-btn" style="background: #FFB800;" title="Теплый янтарный" onclick="setAccentColor('amber', '#FFB800', '#D48800')"></button>
+          <button class="swatch-btn" style="background: #05C46B;" title="Изумрудный зеленый" onclick="setAccentColor('green', '#05C46B', '#038B4B')"></button>
+          <button class="swatch-btn" style="background: #00C8FF;" title="Киберпанк циан" onclick="setAccentColor('cyan', '#00C8FF', '#0090B8')"></button>
+          <button class="swatch-btn" style="background: #2979FF;" title="Электрик блю" onclick="setAccentColor('blue', '#2979FF', '#1565C0')"></button>
+          <button class="swatch-btn" style="background: #8B5CF6;" title="Фиолетовый ультра" onclick="setAccentColor('purple', '#8B5CF6', '#6D28D9')"></button>
+          <button class="swatch-btn" style="background: #FF2E93;" title="Кислотный розовый" onclick="setAccentColor('pink', '#FF2E93', '#C2185B')"></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 01. ОСНОВЫ И ЦВЕТОВАЯ ДРАМАТУРГИЯ -->
+    <div id="canvas" class="section">
+      <div class="section-tag">01 · Основа и драматургия фонов</div>
+      <h2 class="section-title">ТРИ РЕЖИМА СТОЛА RISOGRAPH</h2>
+      <p class="section-desc">
+        В роликах используется строгая смена трех контрастных фонов: светлый бумажный для объяснений и хука, темный для демонстрации кода/терминалов и красный режим кульминации/ошибок.
+      </p>
+
+      <div class="grid-3">
+        <!-- Paper Mode -->
+        <div style="background: var(--paper); background-image: radial-gradient(rgba(0,0,0,0.075) 1.6px, transparent 1.8px); background-size: 36px 36px; padding: 28px; border-radius: 20px; border: 3px solid #111111; color: #111111;">
+          <div style="font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: #8A877E; text-transform: uppercase;">Основной режим (70% хронометража)</div>
+          <div style="font-family: var(--font-display); font-size: 32px; margin: 8px 0;">LIGHT PAPER (#F4F2EE)</div>
+          <p style="font-size: 14px; color: #4A4A4A; line-height: 1.45;">
+            Текстура плотной бумаги с точечной сеткой Risograph и зернистостью grain.png. Текст строго черный #111111, ключевые слова выделяются курсивом в акцентной теме.
+          </p>
+          <div style="margin-top: 18px; font-family: var(--font-mono); font-size: 11px; background: rgba(0,0,0,0.06); padding: 8px 12px; border-radius: 8px;">
+            --paper: #F4F2EE · dot: 36x36px · halftone: +16px/+16px
+          </div>
+        </div>
+
+        <!-- Dark Mode -->
+        <div style="background: #0E0E12; background-image: radial-gradient(rgba(255,255,255,0.09) 1.6px, transparent 1.8px); background-size: 36px 36px; padding: 28px; border-radius: 20px; border: 3px solid #33333E; color: #FFFFFF;">
+          <div style="font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: #FFE600; text-transform: uppercase;">Техно / Код / Умножение (20%)</div>
+          <div style="font-family: var(--font-display); font-size: 32px; margin: 8px 0;">DARK MODE (#0E0E12)</div>
+          <p style="font-size: 14px; color: #BDBAA8; line-height: 1.45;">
+            Глубокий черный фон для терминалов, скриптов и архитектуры. Текст белый #FFFFFF, а выделение KeyBox строго неоново-желтое #FFE600 с полупрозрачной подложкой.
+          </p>
+          <div style="margin-top: 18px; font-family: var(--font-mono); font-size: 11px; background: rgba(255,255,255,0.08); padding: 8px 12px; border-radius: 8px; color: #FFE600;">
+            --dark: #0E0E12 · highlight: #FFE600 · card: #1B1B1C
+          </div>
+        </div>
+
+        <!-- Alert Mode -->
+        <div style="background: #E62A14; background-image: radial-gradient(rgba(0,0,0,0.16) 1.6px, transparent 1.8px); background-size: 36px 36px; padding: 28px; border-radius: 20px; border: 3px solid #111111; color: #FFFFFF;">
+          <div style="font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: #FFFFFF; text-transform: uppercase;">Ошибка / Утечка / Кульминация (10%)</div>
+          <div style="font-family: var(--font-display); font-size: 32px; margin: 8px 0;">ALERT MODE (#E62A14)</div>
+          <p style="font-size: 14px; color: #FFD9D4; line-height: 1.45;">
+            Красный фон пикового напряжения. В субтитрах и карточках запрещены желтый и черный цвета: ВСЕ слова и ключевые акценты оформляются СТРОГО белым #FFFFFF.
+          </p>
+          <div style="margin-top: 18px; font-family: var(--font-mono); font-size: 11px; background: rgba(0,0,0,0.25); padding: 8px 12px; border-radius: 8px; color: #FFFFFF;">
+            --alert: #E62A14 · captions: #FFFFFF ONLY (Zero Yellow)
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 02. ТИПОГРАФИКА -->
+    <div id="typography" class="section">
+      <div class="section-tag">02 · Шрифтовой канон</div>
+      <h2 class="section-title">5 ФИРМЕННЫХ ШРИФТОВ</h2>
+      <p class="section-desc">
+        Никаких произвольных гарнитур. Каждый шрифт закрывает свою строгую функцию и протестирован на считываемость с экранов смартфонов.
+      </p>
+
+      <div class="grid-2">
+        <div style="background: #181820; border: 2px solid #282834; border-radius: 20px; padding: 28px;">
+          <div style="font-family: var(--font-mono); font-size: 12px; color: var(--accent); margin-bottom: 6px;">ЗАГОЛОВКИ И ПЛАШКИ (DISPLAY)</div>
+          <div style="font-family: var(--font-display); font-size: 56px; color: #FFFFFF; line-height: 0.95; margin-bottom: 12px; -webkit-text-stroke: 1.4px currentColor;">
+            BEBAS NEUE CYRILLIC
+          </div>
+          <p style="font-size: 14px; color: #8A877E; line-height: 1.5;">
+            Основной индустриальный шрифт карточек, номеров глав, штампов и заголовков. Всегда КАПСЛОК. Разрешенный диапазон: <strong>48px – 140px</strong>. Усиливается жирной обводкой stroke для уверенного чтения.
+          </p>
+        </div>
+
+        <div style="background: #181820; border: 2px solid #282834; border-radius: 20px; padding: 28px;">
+          <div style="font-family: var(--font-mono); font-size: 12px; color: var(--accent); margin-bottom: 6px;">УДАРНЫЕ СЛОВА В СУБТИТРАХ (KEYWORD)</div>
+          <div style="font-family: var(--font-serif-it); font-style: italic; font-size: 52px; color: var(--accent); line-height: 1; margin-bottom: 12px;">
+            Playfair Display Italic
+          </div>
+          <p style="font-size: 14px; color: #8A877E; line-height: 1.5;">
+            Элегантная антиква с наклоном для 1 ключевого ударного слова в блоке субтитров. Задает благородный авторский контраст к плотному гротеску.
+          </p>
+        </div>
+
+        <div style="background: #181820; border: 2px solid #282834; border-radius: 20px; padding: 28px;">
+          <div style="font-family: var(--font-mono); font-size: 12px; color: var(--accent); margin-bottom: 6px;">ОСНОВНОЙ ТЕКСТ СУБТИТРОВ (CAPTIONS)</div>
+          <div style="font-family: var(--font-body); font-weight: 800; font-size: 42px; color: #FFFFFF; line-height: 1.1; margin-bottom: 12px; letter-spacing: -0.02em;">
+            Manrope ExtraBold 800
+          </div>
+          <p style="font-size: 14px; color: #8A877E; line-height: 1.5;">
+            Высокочитаемый современный гротеск для пословных субтитров. Кегль <strong>54px – 58px</strong>, выравнивание строго сверху вниз, плотное заполнение 2–3 строк.
+          </p>
+        </div>
+
+        <div style="background: #181820; border: 2px solid #282834; border-radius: 20px; padding: 28px;">
+          <div style="font-family: var(--font-mono); font-size: 12px; color: var(--accent); margin-bottom: 6px;">РУКОПИСНЫЙ ЛЕТТЕРИНГ (TACTILE ACCENT)</div>
+          <div style="font-family: var(--font-hand); font-size: 48px; color: #FFFFFF; line-height: 1; margin-bottom: 12px;">
+            Caveat Bold (от руки)
+          </div>
+          <p style="font-size: 14px; color: #8A877E; line-height: 1.5;">
+            Живые крафтовые надписи слева от персонажа в 2–4 сценах Tactile Kinetic. Строго 2–3 строки с заглавной буквы, одним цветом под фон (черный, желтый или белый).
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 03. ПЕРСОНАЖ: 4 ФИРМЕННЫЕ ПОЗЫ -->
+    <div id="mascot" class="section">
+      <div class="section-tag">03 · Персонаж</div>
+      <h2 class="section-title">4 ФИРМЕННЫЕ ПОЗЫ ПЕРСОНАЖА</h2>
+      <p class="section-desc">
+        Персонаж располагается в правом нижнем углу экрана (в финале по центру). Смена поз привязана к драматургии сценария и переключается по графику <code style="font-family: var(--font-mono); color: var(--accent);">character_schedule</code>.
+      </p>
+
+      <div class="grid-4">
+        <!-- Pose 1 -->
+        <div class="char-card">
+          <div class="char-img-wrap">
+            <img src="char/pose1.png" alt="Поза 1 — Нейтральная">
+          </div>
+          <div class="char-info">
+            <div class="char-tag">ПОЗА 1 · СТАРТ / НЕЙТРАЛЬ</div>
+            <div class="char-name">ПРИВЕТСТВИЕ</div>
+            <div class="char-desc">Руки опущены или нейтральный жест. Ставится на хуке (0:00) и на спокойных связках между главами.</div>
+          </div>
+        </div>
+
+        <!-- Pose 2 -->
+        <div class="char-card">
+          <div class="char-img-wrap">
+            <img src="char/pose2.png" alt="Поза 2 — Объяснение">
+          </div>
+          <div class="char-info">
+            <div class="char-tag">ПОЗА 2 · ОБЪЯСНЕНИЕ</div>
+            <div class="char-name">УКАЗАНИЕ НА СХЕМУ</div>
+            <div class="char-desc">Рука указывает в сторону карточки или экрана. Ставится при разборе шагов, логики и перечислении фактов.</div>
+          </div>
+        </div>
+
+        <!-- Pose 3 -->
+        <div class="char-card">
+          <div class="char-img-wrap">
+            <img src="char/pose3.png" alt="Поза 3 — Сомнение">
+          </div>
+          <div class="char-info">
+            <div class="char-tag">ПОЗА 3 · ВОПРОС / МИФ</div>
+            <div class="char-name">СОМНЕНИЕ И ИРОНИЯ</div>
+            <div class="char-desc">Приподнятые брови, жест недоумения. Ставится при озвучке стереотипов, высоких цен или чужих ошибок.</div>
+          </div>
+        </div>
+
+        <!-- Pose 4 -->
+        <div class="char-card">
+          <div class="char-img-wrap">
+            <img src="char/pose4.png" alt="Поза 4 — Вывод">
+          </div>
+          <div class="char-info">
+            <div class="char-tag">ПОЗА 4 · РЕЗУЛЬТАТ / ФИНАЛ</div>
+            <div class="char-name">УВЕРЕННЫЙ ВЫВОД</div>
+            <div class="char-desc">Уверенный открытый жест. Ставится на кульминации выгоды («получаем результат в 1 клик») и перед CTA.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 04. ИНТЕРАКТИВНЫЙ ХОЛСТ: BENTO-КАРТОЧКА, КЛИК И ШТАМПЫ -->
+    <div id="cards" class="section">
+      <div class="section-tag">04 · Интерактивная сцена</div>
+      <h2 class="section-title">ЖИВОЙ РЕНДЕР СЦЕНЫ TACTILE KINETIC</h2>
+      <p class="section-desc">
+        Попробуйте нажать кнопку проверки клика курсором или сменить фон в верхней панели управления, чтобы увидеть, как пружинная карточка и тени реагируют в реальном времени.
+      </p>
+
+      <div id="demo-stage-wrapper" class="stage-wrapper stage-bg-paper">
+        <div class="stage-inner">
+
+          <!-- Header Tracker -->
+          <div style="display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: 16px; font-weight: 600; color: #8A877E; border-bottom: 2px dashed rgba(0,0,0,0.12); padding-bottom: 12px; margin-bottom: 24px;">
+            <span>@your.brand</span>
+            <span style="color: var(--accent); font-weight: 700;">02 · РАСХОДЫ НА СЕРВИС</span>
+          </div>
+
+          <!-- Captions Box -->
+          <div class="captions-demo-box">
+            <span class="line">Я настроил <span class="keyword">ИИ-агента,</span> который</span>
+            <span class="line">помогает собирать ролики под ключ</span>
+          </div>
+
+          <!-- Bento Card with Halftone Drop Shadow -->
+          <div class="demo-card-container">
+            <div id="demo-ht-shadow" class="ht-shadow"></div>
+            
+            <div id="interactive-card" class="demo-card">
+              <div class="demo-card-header">
+                <div class="mac-dots">
+                  <div class="mac-dot r"></div>
+                  <div class="mac-dot y"></div>
+                  <div class="mac-dot g"></div>
+                </div>
+                <span style="font-family: var(--font-mono); font-size: 12px; color: var(--mute);">config.terminal</span>
+              </div>
+
+              <div class="card-num-badge">01 · ПОДПИСКА</div>
+              <div class="card-title">CLAUDE CODE PRO</div>
+              <div class="card-subtitle">20$ / МЕСЯЦ · АВТОМАТИЗАЦИЯ ВСЕЙ СТУДИИ</div>
+
+              <!-- Stamps over Card -->
+              <div style="margin-top: 18px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                <span class="stamp-badge alert">ТОЛЬКО ПОДПИСКИ</span>
+                <span class="stamp-badge accent">ОКУПАЕТСЯ</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Area: Lettering & Mascot -->
+          <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-top: 30px;">
+            <div>
+              <div class="lettering-demo">
+                Считаем
+                без мифов
+              </div>
+            </div>
+
+            <!-- Interactive Character Preview -->
+            <div style="position: relative; width: 220px; height: 260px;">
+              <img id="stage-mascot-img" src="char/pose2.png" alt="Маскот" style="width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 12px 20px rgba(0,0,0,0.3));">
+            </div>
+          </div>
+
+          <!-- Animated Cursor -->
+          <div id="animated-cursor" style="left: -100px; top: -100px; opacity: 0;">
+            <svg width="44" height="44" viewBox="0 0 64 64" fill="none">
+              <path d="M12 4L12 52L24 40L38 60L46 54L32 34L48 34L12 4Z" fill="#111111" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round"/>
+            </svg>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Interactive Click Trigger Bar -->
+      <div style="margin-top: 20px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
+        <button class="cursor-interactive-btn" onclick="triggerCursorDemo()">
+          <span>Проверить клик курсора (cursor_click)</span>
+        </button>
+        <span style="font-family: var(--font-mono); font-size: 13px; color: #8A877E;">
+          Эффект: подлет курсора -> щелчок -> scale 1.04 -> акцентная рамка без затемнения соседей.
+        </span>
+      </div>
+    </div>
+
+    <!-- 05. ШТАМПЫ И ОВЕРЛЕИ -->
+    <div id="stamps" class="section">
+      <div class="section-tag">05 · Графика и оверлеи</div>
+      <h2 class="section-title">ГРАНЖЕВЫЕ ШТАМПЫ С ФИЛЬТРОМ #GRUNGE</h2>
+      <p class="section-desc">
+        Штампы привлекают внимание к ключевым числам, срокам и фактам. Они накладываются под легким углом (-4° .. +3°) и стилизуются гранжевым SVG-фильтром турбулентности.
+      </p>
+
+      <div class="stamp-container" style="padding: 32px; background: #181820; border-radius: 20px; border: 2px solid #282834;">
+        <span class="stamp-badge" style="filter: url(#grunge);">10 МИНУТ</span>
+        <span class="stamp-badge accent" style="filter: url(#grunge);">ТОЛЬКО ПОДПИСКИ</span>
+        <span class="stamp-badge yellow" style="filter: url(#grunge);">ОШИБКА 404</span>
+        <span class="stamp-badge alert" style="filter: url(#grunge);">УТЕЧКА</span>
+        <span class="stamp-badge" style="filter: url(#grunge);">ГОТОВЫЙ ПРОМПТ</span>
+        <span class="stamp-badge accent" style="filter: url(#grunge);">ГАЙД ВНУТРИ</span>
+        <span class="stamp-badge yellow" style="filter: url(#grunge);">РЕЗУЛЬТАТ</span>
+      </div>
+    </div>
+
+    <!-- 06. GIF-СТИКЕРЫ -->
+    <div id="gifs" class="section">
+      <div class="section-tag">06 · Визуальные ассеты</div>
+      <h2 class="section-title">АНИМИРОВАННЫЕ GIF-СТИКЕРЫ</h2>
+      <p class="section-desc">
+        В каждом ролике обязано быть <strong>от 3 до 6 анимированных GIF</strong>. Все стикеры отрисованы в ретро-комиксном векторном стиле с жирным контуром и надписями капслоком на русском языке.
+      </p>
+
+      <div class="grid-3">
+        <div style="background: #181820; border: 2px solid #282834; border-radius: 20px; overflow: hidden; padding: 20px; text-align: center;">
+          <div style="height: 220px; display: flex; align-items: center; justify-content: center; background: #FFFFFF; border-radius: 14px; border: 3px solid #111111; overflow: hidden; margin-bottom: 14px;">
+            <img src="assets/gifs/calc-5-rub-hero.gif" alt="Калькулятор 5 рублей" style="max-height: 90%; max-width: 90%; object-fit: contain;">
+          </div>
+          <div style="font-family: var(--font-display); font-size: 24px; color: #FFFFFF;">КАЛЬКУЛЯТОР 5 РУБЛЕЙ</div>
+          <div style="font-family: var(--font-mono); font-size: 11px; color: #8A877E; margin-top: 4px;">calc-5-rub-hero · square</div>
+        </div>
+
+        <div style="background: #181820; border: 2px solid #282834; border-radius: 20px; overflow: hidden; padding: 20px; text-align: center;">
+          <div style="height: 220px; display: flex; align-items: center; justify-content: center; background: #FFFFFF; border-radius: 14px; border: 3px solid #111111; overflow: hidden; margin-bottom: 14px;">
+            <img src="assets/gifs/agent-builder-desk.gif" alt="Сборка агентов" style="max-height: 90%; max-width: 90%; object-fit: contain;">
+          </div>
+          <div style="font-family: var(--font-display); font-size: 24px; color: #FFFFFF;">РАБОЧИЙ СТОЛ АГЕНТА</div>
+          <div style="font-family: var(--font-mono); font-size: 11px; color: #8A877E; margin-top: 4px;">agent-builder-desk · 16:9</div>
+        </div>
+
+        <div style="background: #181820; border: 2px solid #282834; border-radius: 20px; overflow: hidden; padding: 20px; text-align: center;">
+          <div style="height: 220px; display: flex; align-items: center; justify-content: center; background: #FFFFFF; border-radius: 14px; border: 3px solid #111111; overflow: hidden; margin-bottom: 14px;">
+            <img src="assets/gifs/calc-10-rub.gif" alt="Монета 10 рублей" style="max-height: 90%; max-width: 90%; object-fit: contain;">
+          </div>
+          <div style="font-family: var(--font-display); font-size: 24px; color: #FFFFFF;">МОНЕТА С РАСХОДАМИ</div>
+          <div style="font-family: var(--font-mono); font-size: 11px; color: #8A877E; margin-top: 4px;">calc-10-rub · circle</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 07. СУБТИТРЫ И ПРАВИЛА ПЕРЕНОСОВ -->
+    <div id="subtitles" class="section">
+      <div class="section-tag">07 · Кинетическая верстка речи</div>
+      <h2 class="section-title">СТАНДАРТ СУБТИТРОВ И ЛЕТТЕРИНГА</h2>
+      <p class="section-desc">
+        Субтитры жестко позиционируются сверху вниз (top: 220px, height: 222px) и не оставляют висячих предлогов. В каждой фразе подсвечивается ровно 1 ударное слово антиквой.
+      </p>
+
+      <div class="grid-2">
+        <div style="background: #181820; border: 2px solid #282834; border-radius: 20px; padding: 28px;">
+          <div style="font-family: var(--font-mono); font-size: 12px; color: var(--accent); margin-bottom: 8px;">ЖЕСТКИЕ ПРАВИЛА СУБТИТРОВ:</div>
+          <ul style="padding-left: 20px; color: #D0CEB4; font-size: 14px; line-height: 1.8;">
+            <li><strong>Выравнивание сверху вниз (flex-start)</strong>: новая фраза всегда начинается с 1-й верхней строки, без прыжков снизу вверх.</li>
+            <li><strong>Плотность 2–3 строки (~6–10 слов)</strong>: запрещено частое мигание по 2 слова, которое утомляет глаза.</li>
+            <li><strong>Запрет висячих предлогов</strong>: слова «и», «в», «на», «с», «к», «из», «для» никогда не остаются одними на строке.</li>
+            <li><strong>Контраст по фону</strong>: на светлом столе ключевое слово акцентное, на темном — неоново-желтое KeyBox, на красном — строго белое.</li>
+          </ul>
+        </div>
+
+        <div style="background: #181820; border: 2px solid #282834; border-radius: 20px; padding: 28px;">
+          <div style="font-family: var(--font-mono); font-size: 12px; color: var(--accent); margin-bottom: 8px;">ПРАВИЛА ЛЕТТЕРИНГА (CAVEAT):</div>
+          <ul style="padding-left: 20px; color: #D0CEB4; font-size: 14px; line-height: 1.8;">
+            <li><strong>Присутствует в 2–4 сценах</strong> ролика Tactile Kinetic слева от персонажа.</li>
+            <li><strong>Форматируется строго в 2–3 строки</strong> через перенос <code style="font-family: var(--font-mono);">\n</code> (ширина 430px).</li>
+            <li><strong>Первое слово ВСЕГДА с заглавной буквы</strong>: «Считаем без мифов», «Один промпт заменяет команду».</li>
+            <li><strong>Один монохромный цвет</strong>: строго под цвет темы, без разноцветных букв внутри фразы.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 08. ИКОНКИ СЕРВИСОВ И НЕЙРОСЕТЕЙ -->
+    <div id="icons" class="section">
+      <div class="section-tag">08 · Фирменные логотипы</div>
+      <h2 class="section-title">ИКОНКИ НЕЙРОСЕТЕЙ И ПЛАТФОРМ</h2>
+      <p class="section-desc">
+        При упоминании сервисов в сценарии используются официальные векторные логотипы из папки <code style="font-family: var(--font-mono); color: var(--accent);">ai_icon/</code>.
+      </p>
+
+      <div class="icons-grid">
+        <div class="icon-card">
+          <div class="icon-img-box"><img src="ai_icon/Claude.webp" alt="Claude"></div>
+          <div class="icon-name">Claude</div>
+          <div class="icon-tag">"icon": "claude"</div>
+        </div>
+
+        <div class="icon-card">
+          <div class="icon-img-box"><img src="ai_icon/kimi-ai.webp" alt="Kimi"></div>
+          <div class="icon-name">Kimi AI</div>
+          <div class="icon-tag">"icon": "kimi"</div>
+        </div>
+
+        <div class="icon-card">
+          <div class="icon-img-box"><img src="ai_icon/qwen.webp" alt="Qwen"></div>
+          <div class="icon-name">Qwen</div>
+          <div class="icon-tag">"icon": "qwen"</div>
+        </div>
+
+        <div class="icon-card">
+          <div class="icon-img-box">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#2979FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+            </svg>
+          </div>
+          <div class="icon-name">Telegram</div>
+          <div class="icon-tag">"icon": "telegram"</div>
+        </div>
+
+        <div class="icon-card">
+          <div class="icon-img-box">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#FF0000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"/>
+              <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"/>
+            </svg>
+          </div>
+          <div class="icon-name">YouTube</div>
+          <div class="icon-tag">"icon": "youtube"</div>
+        </div>
+
+        <div class="icon-card">
+          <div class="icon-img-box">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#FD3820" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/>
+              <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/>
+              <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>
+            </svg>
+          </div>
+          <div class="icon-name">Instagram</div>
+          <div class="icon-tag">"icon": "instagram"</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 09. ФИНАЛЬНЫЙ CTA (INSTAGRAM / YOUTUBE / TIKTOK) -->
+    <div id="outro" class="section">
+      <div class="section-tag">09 · Конверсия в подписчика</div>
+      <h2 class="section-title">ЕДИНЫЙ CTA-ФИНАЛ ПОД 3 ПЛАТФОРМЫ</h2>
+      <p class="section-desc">
+        В финале аватар выводится по центру в круглом пунктирном кольце, а карточка действия подменяется под требования платформы.
+      </p>
+
+      <div class="grid-3">
+        <!-- Instagram Outro -->
+        <div class="outro-card">
+          <div class="outro-img-wrap" style="background: var(--paper); flex-direction: column; justify-content: center;">
+            <div class="avatar-circle-demo">
+              <img src="char/pose1.png" alt="Спикер">
+              <div class="avatar-ring-dashed"></div>
+            </div>
+            <div style="font-family: var(--font-display); font-size: 20px; color: #111111; letter-spacing: 0.5px;">КОММЕНТАРИИ</div>
+          </div>
+          <div class="outro-info">
+            <div class="outro-tag">INSTAGRAM REELS</div>
+            <div class="outro-title">КОДОВОЕ СЛОВО В ДИРЕКТ</div>
+            <div class="outro-desc">Карточка macOS «КОММЕНТАРИИ», анимация ввода кодового слова, вылет конфетти и появление всплывающего пуша с отправкой ссылки в Direct.</div>
+          </div>
+        </div>
+
+        <!-- YouTube Shorts Outro -->
+        <div class="outro-card">
+          <div class="outro-img-wrap">
+            <img src="assets/profiles/youtube_header.jpg" alt="YouTube Shorts Header">
+          </div>
+          <div class="outro-info">
+            <div class="outro-tag">YOUTUBE SHORTS</div>
+            <div class="outro-title">ССЫЛКА В ШАПКЕ КАНАЛА</div>
+            <div class="outro-desc">Скриншот реальной шапки YouTube-канала, красная обводка ссылки на Telegram-бота, клик курсора и плашка «ССЫЛКА В ШАПКЕ КАНАЛА».</div>
+          </div>
+        </div>
+
+        <!-- TikTok Outro -->
+        <div class="outro-card">
+          <div class="outro-img-wrap">
+            <img src="assets/profiles/tiktok_header.jpg" alt="TikTok Header">
+          </div>
+          <div class="outro-info">
+            <div class="outro-tag">TIKTOK REELS</div>
+            <div class="outro-title">ПОИСК ЮЗЕРНЕЙМА В ТГ</div>
+            <div class="outro-desc">Скриншот профиля TikTok, красная обводка юзернейма @your_bot, анимированный курсор и призыв найти бота через глобальный поиск Telegram.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Footer -->
+  <footer>
+    <div>FLOW REELS DESIGN SYSTEM & STYLE SPECIFICATION</div>
+    <div style="margin-top: 6px;">Файл: design-system.html · Интеграция с Remotion и Headless Chrome</div>
+  </footer>
+
+  <!-- Interactive JavaScript Logic -->
+  <script>
+    // Theme Switcher for the Interactive Stage
+    function setCanvasTheme(theme) {
+      const stage = document.getElementById('demo-stage-wrapper');
+      const ht = document.getElementById('demo-ht-shadow');
+      const card = document.getElementById('interactive-card');
+      
+      // Update buttons
+      document.querySelectorAll('.pill-btn').forEach(btn => btn.classList.remove('active'));
+      event.target.classList.add('active');
+
+      stage.classList.remove('stage-bg-paper', 'stage-bg-dark', 'stage-bg-alert');
+      ht.classList.remove('dark-theme');
+      card.classList.remove('dark');
+
+      if (theme === 'paper') {
+        stage.classList.add('stage-bg-paper');
+      } else if (theme === 'dark') {
+        stage.classList.add('stage-bg-dark');
+        ht.classList.add('dark-theme');
+        card.classList.add('dark');
+      } else if (theme === 'alert') {
+        stage.classList.add('stage-bg-alert');
+      }
+    }
+
+    // Dynamic Accent Color Switcher
+    function setAccentColor(name, hex, darkHex) {
+      document.documentElement.style.setProperty('--accent', hex);
+      document.documentElement.style.setProperty('--accent-dark', darkHex);
+      document.documentElement.style.setProperty('--accent-glow', hex + '55');
+
+      document.querySelectorAll('.swatch-btn').forEach(btn => btn.classList.remove('active'));
+      event.target.classList.add('active');
+    }
+
+    // Cursor Click Interactive Simulation
+    let isClicking = false;
+    function triggerCursorDemo() {
+      if (isClicking) return;
+      isClicking = true;
+
+      const cursor = document.getElementById('animated-cursor');
+      const card = document.getElementById('interactive-card');
+      const stage = document.getElementById('demo-stage-wrapper');
+      const rect = card.getBoundingClientRect();
+      const stageRect = stage.getBoundingClientRect();
+
+      // Target position: bottom-right of the card inside stage
+      const targetX = (rect.right - stageRect.left) - 40;
+      const targetY = (rect.bottom - stageRect.top) - 30;
+
+      // Reset cursor to start
+      cursor.style.opacity = '1';
+      cursor.style.left = (targetX - 220) + 'px';
+      cursor.style.top = (targetY + 120) + 'px';
+
+      // Animate cursor gliding to card
+      setTimeout(() => {
+        cursor.style.left = targetX + 'px';
+        cursor.style.top = targetY + 'px';
+      }, 50);
+
+      // Trigger click event
+      setTimeout(() => {
+        cursor.style.transform = 'scale(0.85)';
+        card.classList.add('highlight');
+
+        setTimeout(() => {
+          cursor.style.transform = 'scale(1)';
+        }, 140);
+      }, 520);
+
+      // Reset after demo
+      setTimeout(() => {
+        cursor.style.opacity = '0';
+        setTimeout(() => {
+          card.classList.remove('highlight');
+          isClicking = false;
+        }, 600);
+      }, 1600);
+    }
+  </script>
+</body>
+</html>

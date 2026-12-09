@@ -1,0 +1,31 @@
+/* Tactile Kinetic */
+.abs:has(> .card img[src$="/tiktok_header.jpg"]) {
+  display: none !important;
+}
+
+.abs:has(> .card img[src$="/tiktok_header.jpg"]) + .abs {
+  top: 975px !important;
+  scale: 1.1 1.4;
+}
+
+.abs:has(> .card img[src$="/tiktok_header.jpg"]) ~ .abs:has(> .ripple) {
+  display: none !important;
+}
+
+/* Explainer Rail */
+body:not(:has(#stage)) div:has(> div > div > div > img[src$="/tiktok_header.jpg"]) {
+  display: none;
+}
+
+body:not(:has(#stage)) div:has(> div > div > div > img[src$="/tiktok_header.jpg"]) + div {
+  scale: 1.1;
+  margin-block: 18px;
+}
+
+body:not(:has(#stage)) div:has(> div > div > div > img[src$="/tiktok_header.jpg"]) + div > div > div:last-child {
+  min-height: 88px;
+}
+
+body:not(:has(#stage)) div:has(> div > div > div > div > img[src$="/tiktok_header.jpg"]) ~ div:has(> svg[viewBox="0 0 64 64"]) {
+  visibility: hidden;
+}

@@ -1,0 +1,190 @@
+{
+  "fps": 30,
+  "duration": 12,
+  "mode": "dynamic",
+  "audio_file": "preview-silence.wav",
+  "cta_word": "ГАЙД",
+  "cta": {
+    "instagram": "ГАЙД",
+    "youtube": "t.me/studio",
+    "tiktok": "@studio"
+  },
+  "chapters": [
+    {
+      "id": "style",
+      "label": "Стиль",
+      "scene": "DynamicRailScene",
+      "start": 0,
+      "end": 3,
+      "bg": "paper",
+      "layout": "grid_1_2",
+      "cards": [
+        {
+          "type": "code",
+          "num": "01",
+          "icon_svg": "<svg viewBox=\"0 0 24 24\" width=\"100%\" height=\"100%\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z\"/><path d=\"m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65\"/><path d=\"m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65\"/></svg>",
+          "text": "КАРТОЧКИ И ШРИФТ",
+          "kpi": "9:16 ФОРМАТ",
+          "at": 0
+        },
+        {
+          "type": "code",
+          "icon_svg": "<svg viewBox=\"0 0 24 24\" width=\"100%\" height=\"100%\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z\"/></svg>",
+          "text": "ОБЫЧНАЯ ПЛАШКА",
+          "at": 5
+        },
+        {
+          "type": "code",
+          "icon_svg": "<svg viewBox=\"0 0 24 24\" width=\"100%\" height=\"100%\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"/></svg>",
+          "text": "АКЦЕНТ В КАДРЕ",
+          "accent": true,
+          "at": 10
+        }
+      ],
+      "overlays": [
+        { "type": "stamp", "target": 0, "pos": "tr", "text": "СТИЛЬ", "at": 14, "rot": -7 }
+      ]
+    },
+    {
+      "id": "dark",
+      "label": "Эффекты",
+      "scene": "DynamicRailScene",
+      "start": 3,
+      "end": 6,
+      "bg": "dark",
+      "layout": "grid_2_stack",
+      "cards": [
+        {
+          "type": "code",
+          "icon_svg": "<svg viewBox=\"0 0 24 24\" width=\"100%\" height=\"100%\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z\"/></svg>",
+          "text": "НАЖАТИЕ И ПЕРЕКРАСКА",
+          "at": 0
+        },
+        {
+          "type": "code",
+          "icon_svg": "<svg viewBox=\"0 0 24 24\" width=\"100%\" height=\"100%\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"/></svg>",
+          "text": "ЦВЕТОВОЙ АКЦЕНТ",
+          "accent": true,
+          "at": 8
+        }
+      ],
+      "overlays": [
+        { "type": "cursor_click", "target": 0, "at": 18, "effect": "both", "tone": "yellow" },
+        { "type": "arrow", "from": 0, "to": 1, "at": 14 }
+      ]
+    },
+    {
+      "id": "alert",
+      "label": "Финал",
+      "scene": "DynamicRailScene",
+      "start": 6,
+      "end": 9,
+      "bg": "red",
+      "layout": "grid_2_stack",
+      "cards": [
+        {
+          "type": "code",
+          "num": "03",
+          "icon_svg": "<svg viewBox=\"0 0 24 24\" width=\"100%\" height=\"100%\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z\"/><path d=\"m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65\"/><path d=\"m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65\"/></svg>",
+          "text": "ПЛАШКА НА АКЦЕНТЕ",
+          "at": 0
+        },
+        {
+          "type": "code",
+          "icon_svg": "<svg viewBox=\"0 0 24 24\" width=\"100%\" height=\"100%\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"/></svg>",
+          "text": "ГОТОВО К ЗАПУСКУ",
+          "kpi": "100% АВТО",
+          "accent": true,
+          "at": 8
+        }
+      ],
+      "overlays": [
+        { "type": "stamp", "target": 0, "pos": "tr", "text": "ФИНАЛ", "at": 14, "rot": -6 }
+      ]
+    },
+    {
+      "id": "cta",
+      "label": "CTA",
+      "scene": "Outro",
+      "start": 9,
+      "end": 12,
+      "bg": "paper"
+    }
+  ],
+  "groups": [
+    {
+      "start": 0.0,
+      "end": 2.95,
+      "ch": 0,
+      "words": [
+        { "w": "Удобный", "s": 0.05, "kw": false },
+        { "w": "стиль", "s": 0.25, "kw": false },
+        { "w": "и", "s": 0.45, "kw": false },
+        { "w": "яркий", "s": 0.60, "kw": true },
+        { "w": "акцент", "s": 0.85, "kw": false }
+      ]
+    },
+    {
+      "start": 3.0,
+      "end": 5.95,
+      "ch": 1,
+      "words": [
+        { "w": "Выделяем", "s": 3.05, "kw": false },
+        { "w": "главное", "s": 3.30, "kw": true },
+        { "w": "в", "s": 3.55, "kw": false },
+        { "w": "каждом", "s": 3.65, "kw": false },
+        { "w": "кадре", "s": 3.85, "kw": false }
+      ]
+    },
+    {
+      "start": 6.0,
+      "end": 8.95,
+      "ch": 2,
+      "words": [
+        { "w": "Соберём", "s": 6.05, "kw": false },
+        { "w": "ролик", "s": 6.25, "kw": false },
+        { "w": "за", "s": 6.45, "kw": false },
+        { "w": "пару", "s": 6.60, "kw": true },
+        { "w": "минут", "s": 6.80, "kw": false }
+      ]
+    },
+    {
+      "start": 9.0,
+      "end": 12.0,
+      "ch": 3,
+      "words": [
+        { "w": "Напиши", "s": 9.05, "kw": false },
+        { "w": "ГАЙД", "s": 9.25, "kw": true },
+        { "w": "и", "s": 9.55, "kw": false },
+        { "w": "я", "s": 9.70, "kw": false },
+        { "w": "сразу", "s": 9.90, "kw": false },
+        { "w": "всё", "s": 10.15, "kw": false },
+        { "w": "пришлю", "s": 10.45, "kw": false }
+      ]
+    }
+  ],
+  "words": [
+    { "w": "Удобный", "s": 0.05, "ch": 0 },
+    { "w": "стиль", "s": 0.25, "ch": 0 },
+    { "w": "и", "s": 0.45, "ch": 0 },
+    { "w": "яркий", "s": 0.60, "ch": 0 },
+    { "w": "акцент", "s": 0.85, "ch": 0 },
+    { "w": "Выделяем", "s": 3.05, "ch": 1 },
+    { "w": "главное", "s": 3.30, "ch": 1 },
+    { "w": "в", "s": 3.55, "ch": 1 },
+    { "w": "каждом", "s": 3.65, "ch": 1 },
+    { "w": "кадре", "s": 3.85, "ch": 1 },
+    { "w": "Соберём", "s": 6.05, "ch": 2 },
+    { "w": "ролик", "s": 6.25, "ch": 2 },
+    { "w": "за", "s": 6.45, "ch": 2 },
+    { "w": "пару", "s": 6.60, "ch": 2 },
+    { "w": "минут", "s": 6.80, "ch": 2 },
+    { "w": "Напиши", "s": 9.05, "ch": 3 },
+    { "w": "ГАЙД", "s": 9.25, "ch": 3 },
+    { "w": "и", "s": 9.55, "ch": 3 },
+    { "w": "я", "s": 9.70, "ch": 3 },
+    { "w": "сразу", "s": 9.90, "ch": 3 },
+    { "w": "всё", "s": 10.15, "ch": 3 },
+    { "w": "пришлю", "s": 10.45, "ch": 3 }
+  ]
+}

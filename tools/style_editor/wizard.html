@@ -1,0 +1,1285 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Настройка студии · Поток контента</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/studio-header.css?v=20261123_01">
+  <link rel="stylesheet" href="/mouth_editor.css?v=4-20261130">
+  <link rel="stylesheet" href="/wizard.css?v=20261201_02">
+  <script src="/release_player.js?v=20261121_03" defer></script>
+  <script src="/stage-sound.js?v=20261123_01" defer></script>
+  <script src="/mouth_editor.js?v=3-20261130" defer></script>
+  <script src="/preset_preview.js?v=20261201_02" defer></script>
+  <script src="/wizard.js?v=20261208_02" defer></script>
+</head>
+<body class="wizard-page">
+  <header class="studio-header">
+    <a class="header-brand" href="/review.html">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        <path d="M7 4.5v15L19 12z" fill="currentColor"/>
+      </svg>
+      <span>Поток контента</span>
+    </a>
+    <nav class="header-nav" aria-label="Разделы студии">
+      <button type="button" id="stageSound" class="stage-sound" aria-label="Звук готовности" aria-pressed="false" title="Включить звук готовности">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>
+        </svg>
+      </button>
+      <a href="/review.html">Ролики</a>
+      <a href="/wizard.html" aria-current="page">Мастер стиля</a>
+      <a href="/admin.html">Настройки</a>
+    </nav>
+  </header>
+
+  <main class="quiz-viewport">
+    <div class="quiz-shell" id="quizShell" data-step="2">
+      <!-- Шаговая навигация и полоса прогресса -->
+      <div class="quiz-progress-wrap" id="quizProgressWrap">
+        <nav class="wiz-stepper" id="quizStepper" aria-label="Этапы настройки">
+          <button type="button" class="wiz-step-pill" data-go-step="4">1 · Персонаж и рот</button>
+          <button type="button" class="wiz-step-pill" data-go-step="2">2 · Стиль видео</button>
+          <button type="button" class="wiz-step-pill" data-go-step="3">3 · GIF и картинки</button>
+          <button type="button" class="wiz-step-pill" data-go-step="5">4 · Озвучка и генерация</button>
+          <button type="button" class="wiz-step-pill" data-go-step="6">5 · Первый ролик</button>
+        </nav>
+        <div class="quiz-bar-row">
+          <div class="quiz-bar"><div class="quiz-bar-fill" id="quizBarFill" style="width:20%"></div></div>
+          <span class="quiz-step-count" id="quizStepLabel">1 / 5</span>
+        </div>
+      </div>
+
+      <!-- Шаг 0: Приветственный экран -->
+      <section class="quiz-stage quiz-welcome" data-panel="0" hidden>
+        <div class="welcome-grid-bg" aria-hidden="true"></div>
+        <div class="welcome-hero">
+          <div class="welcome-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18"><path d="M7.5 5v14l11.5-7z" fill="currentColor"/></svg>
+          </div>
+          <h1 class="welcome-title">Добро пожаловать в Поток контента</h1>
+          <p class="welcome-lead">Пять шагов до вашего первого ролика</p>
+          <nav class="welcome-steps" id="welcomeSteps" aria-label="Этапы настройки">
+            <button type="button" class="welcome-step" data-go-step="4">Персонаж и рот</button>
+            <span class="welcome-sep" aria-hidden="true"></span>
+            <button type="button" class="welcome-step" data-go-step="2">Стиль видео</button>
+            <span class="welcome-sep" aria-hidden="true"></span>
+            <button type="button" class="welcome-step" data-go-step="3">GIF и картинки</button>
+            <span class="welcome-sep" aria-hidden="true"></span>
+            <button type="button" class="welcome-step" data-go-step="5">Озвучка</button>
+            <span class="welcome-sep" aria-hidden="true"></span>
+            <button type="button" class="welcome-step" data-go-step="6">Первый ролик</button>
+          </nav>
+          <div class="welcome-actions">
+            <button type="button" class="btn-wiz-primary welcome-start-btn" id="startOnboardingBtn">
+              <span>Начать настройку</span>
+              <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10"/><path d="m9 4 4 4-4 4"/></svg>
+            </button>
+            <button type="button" class="welcome-skip-link" id="skipOnboardingBtn">Перейти к роликам</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Скрытый слайдер пресетов (данные используются в блоке быстрого выбора пресета) -->
+      <section class="quiz-stage" data-panel="1" hidden>
+        <div class="preset-slider-wrap">
+          <div class="preset-slider" id="presetGrid"></div>
+        </div>
+      </section>
+
+      <!-- Шаг 1: 5 вкладок по слоям кадра + единый контекст экрана + большой предпросмотр -->
+      <section class="quiz-stage" data-panel="2">
+        <div class="customize-split">
+          <div class="customize-controls">
+            <div class="preview-mode-bar">
+              <div class="preview-mode-group">
+                <span class="preview-mode-label">Экран</span>
+                <div class="bg-switcher" id="previewBgSwitch" title="Текущий экран для предпросмотра и поэкранных цветов">
+                  <button type="button" class="bg-tab active" data-pbg="">Авто</button>
+                  <button type="button" class="bg-tab" data-pbg="paper">Светлый</button>
+                  <button type="button" class="bg-tab" data-pbg="dark">Тёмный</button>
+                  <button type="button" class="bg-tab" data-pbg="red">Акцент</button>
+                </div>
+              </div>
+              <div class="preview-mode-group">
+                <span class="preview-mode-label">Сцена</span>
+                <div class="bg-switcher" id="previewSceneSwitch" title="Переключить демо-сцену">
+                  <button type="button" class="bg-tab active" data-scene-frame="36" data-scene-idx="0" title="Сетка, печать, стрелка и леттеринг">1 · Общий</button>
+                  <button type="button" class="bg-tab" data-scene-frame="122" data-scene-idx="1" title="Клик курсора и перекраска">2 · Клик</button>
+                  <button type="button" class="bg-tab" data-scene-frame="216" data-scene-idx="2" title="Акцентный экран">3 · Акцент</button>
+                  <button type="button" class="bg-tab" data-scene-frame="324" data-scene-idx="3" title="Финальный экран CTA">4 · CTA</button>
+                </div>
+              </div>
+            </div>
+
+            <nav class="wiz-tabs-bar" id="wizardStep2Tabs" role="tablist" aria-label="Разделы оформления">
+              <button type="button" class="wiz-tab-btn active" data-wtab="base" role="tab" aria-selected="true">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/>
+                  <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/>
+                  <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/>
+                  <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.43-.18-.83-.44-1.12-.29-.29-.44-.65-.44-1.13a1.64 1.64 0 0 1 1.67-1.67h2a5.51 5.51 0 0 0 5.56-5.5C22 6 17.5 2 12 2Z"/>
+                </svg>
+                <span>Основа</span>
+              </button>
+              <button type="button" class="wiz-tab-btn" data-wtab="cards" role="tab" aria-selected="false">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="8" height="8" rx="2"/>
+                  <rect x="13" y="3" width="8" height="8" rx="2"/>
+                  <rect x="3" y="13" width="18" height="8" rx="2"/>
+                </svg>
+                <span>Карточки</span>
+              </button>
+              <button type="button" class="wiz-tab-btn" data-wtab="text" role="tab" aria-selected="false">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="4 7 4 4 20 4 20 7"/>
+                  <line x1="9" y1="20" x2="15" y2="20"/>
+                  <line x1="12" y1="4" x2="12" y2="20"/>
+                </svg>
+                <span>Текст и титры</span>
+              </button>
+              <button type="button" class="wiz-tab-btn" data-wtab="effects" role="tab" aria-selected="false">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="4"/>
+                  <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+                </svg>
+                <span>Эффекты</span>
+              </button>
+              <button type="button" class="wiz-tab-btn" data-wtab="cta" role="tab" aria-selected="false">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 12h14"/>
+                  <path d="m12 5 7 7-7 7"/>
+                </svg>
+                <span>Финал</span>
+              </button>
+            </nav>
+
+            <div class="wiz-tab-panels" id="wizardTabPanels">
+              <!-- 1. ОСНОВА -->
+              <div class="wiz-pane" data-wpane="base" role="tabpanel">
+                <div class="acc-group" id="baseStyleGroup">
+                  <div class="acc-group-title acc-group-title-row">
+                    <span>Стиль и шаблон</span>
+                    <div class="wiz-title-actions">
+                      <button type="button" class="wiz-save-preset-btn" id="openSavePresetModalBtn" hidden>+ Сохранить как пресет</button>
+                      <button type="button" class="wiz-cross-link" id="resetFactoryWizardBtn">Сбросить до заводских</button>
+                    </div>
+                  </div>
+                  <div class="acc-row" id="presetQuickRow" hidden>
+                    <span class="acc-row-label">Пресет</span>
+                    <div class="pill-row" id="presetQuickPills"></div>
+                  </div>
+                  <div class="custom-presets-box" id="customPresetsBox" hidden>
+                    <div class="custom-presets-head">
+                      <span class="acc-row-label">Мои пресеты</span>
+                      <span class="cp-count" id="customPresetsCount">0</span>
+                    </div>
+                    <div class="custom-presets-grid" id="customPresetsGrid"></div>
+                  </div>
+                  <div class="acc-row">
+                    <span class="acc-row-label">Шаблон</span>
+                    <div class="pill-row" id="templatePills">
+                      <button type="button" class="choice-pill" data-tpl="tactile">Карточки Bento</button>
+                      <button type="button" class="choice-pill" data-tpl="explainer">Этапы Rail</button>
+                    </div>
+                  </div>
+                  <div class="acc-row">
+                    <span class="acc-row-label">Смена сцен</span>
+                    <div class="pill-row" id="transitionPills">
+                      <button type="button" class="choice-pill" data-trans="animated">Плавный растр</button>
+                      <button type="button" class="choice-pill" data-trans="cut">Резкая склейка</button>
+                    </div>
+                  </div>
+                  <div class="acc-row">
+                    <span class="acc-row-label">Акцент</span>
+                    <div class="swatch-row" id="swatchRow"></div>
+                  </div>
+                  <div class="acc-row">
+                    <span class="acc-row-label">Заливка акцента</span>
+                    <div class="pill-row" id="accentGradModePills">
+                      <button type="button" class="choice-pill active" data-agrad="solid">Однотонный</button>
+                      <button type="button" class="choice-pill" data-agrad="gradient">Градиент</button>
+                    </div>
+                  </div>
+                  <div class="acc-row" id="accentGradRow" hidden>
+                    <span class="acc-row-label">Второй цвет</span>
+                    <div class="pill-row align-center" style="gap:10px">
+                      <div class="color-chip-hex-wrap" title="Конечный цвет градиента акцента">
+                        <input type="color" id="accentGradColor2" value="#FF8A00" aria-label="Второй цвет градиента акцента">
+                        <input type="text" class="hex-input" data-hex-for="accentGradColor2" value="#FF8A00" maxlength="7" spellcheck="false" autocomplete="off" aria-label="HEX второго цвета градиента акцента">
+                      </div>
+                      <div class="pill-row grad-angle-pills" id="accentGradAnglePills">
+                        <button type="button" class="choice-pill" data-angle="90" title="Слева направо (90°)">→</button>
+                        <button type="button" class="choice-pill active" data-angle="135" title="По диагонали (135°)">↘</button>
+                        <button type="button" class="choice-pill" data-angle="180" title="Сверху вниз (180°)">↓</button>
+                        <button type="button" class="choice-pill" data-angle="45" title="По диагонали (45°)">↗</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="acc-group" id="baseScreensGroup">
+                  <div class="acc-group-title acc-group-title-row">
+                    <span>Экраны и палитра</span>
+                    <button type="button" class="color-reset-btn" id="resetScreenColorsBtn" title="Вернуть цвета активного экрана по умолчанию">Сбросить экран</button>
+                  </div>
+                  <div class="acc-row">
+                    <span class="acc-row-label">Фоны в ролике</span>
+                    <div class="pill-row" id="bgPills">
+                      <button type="button" class="choice-pill" data-bg="paper">Светлый</button>
+                      <button type="button" class="choice-pill" data-bg="dark">Тёмный</button>
+                      <button type="button" class="choice-pill" data-bg="red">Акцентный</button>
+                    </div>
+                  </div>
+                  <div class="color-grid-2">
+                    <div class="color-card sc-color-card" id="screenBgRow" data-sc-prop="bg">
+                      <div class="sc-head">
+                        <span class="sc-title">
+                          <span>Фон экрана</span>
+                          <span class="sc-badge" data-sc-badge><i class="sc-badge-dot"></i><span data-sc-name>Светлый</span></span>
+                        </span>
+                      </div>
+                      <div class="sc-body">
+                        <div class="color-card-ctrl">
+                          <input type="color" id="screenBgColor" data-sc-input="bg" aria-label="Фон активного экрана">
+                          <input type="text" class="hex-input" data-hex-for="screenBgColor" maxlength="7" spellcheck="false" autocomplete="off" aria-label="HEX фона активного экрана">
+                        </div>
+                        <div class="sc-dots" data-sc-dots="bg">
+                          <button type="button" class="sc-dot" data-sc-switch="paper" title="Светлый экран" aria-label="Светлый экран"></button>
+                          <button type="button" class="sc-dot" data-sc-switch="dark" title="Тёмный экран" aria-label="Тёмный экран"></button>
+                          <button type="button" class="sc-dot" data-sc-switch="alert" title="Акцентный экран" aria-label="Акцентный экран"></button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="color-card sc-color-card" id="screenMuteRow" data-sc-prop="mute">
+                      <div class="sc-head">
+                        <span class="sc-title">
+                          <span>Шапка и подписи</span>
+                          <span class="sc-badge" data-sc-badge><i class="sc-badge-dot"></i><span data-sc-name>Светлый</span></span>
+                        </span>
+                        <button type="button" class="mini-apply-all" data-apply-all="mute" title="Применить этот цвет ко всем включённым экранам">На все</button>
+                      </div>
+                      <div class="sc-body">
+                        <div class="color-card-ctrl">
+                          <input type="color" id="screenMuteColor" data-sc-input="mute" aria-label="Цвет шапки и подписей">
+                          <input type="text" class="hex-input" data-hex-for="screenMuteColor" maxlength="7" spellcheck="false" autocomplete="off" aria-label="HEX цвета шапки">
+                        </div>
+                        <div class="sc-dots" data-sc-dots="mute">
+                          <button type="button" class="sc-dot" data-sc-switch="paper" title="Светлый экран" aria-label="Светлый экран"></button>
+                          <button type="button" class="sc-dot" data-sc-switch="dark" title="Тёмный экран" aria-label="Тёмный экран"></button>
+                          <button type="button" class="sc-dot" data-sc-switch="alert" title="Акцентный экран" aria-label="Акцентный экран"></button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <p class="acc-hint">Точки справа показывают цвета на всех 3 экранах. Клик по точке переключает экран, кнопка «На все» выравнивает цвет.</p>
+                  <button type="button" class="fx-row" data-fx="header">
+                    <span class="fx-copy">
+                      <strong>Показывать шапку и подписи</strong>
+                      <small>Бегущая рубрика сцены в левом верхнем углу (в шаблоне Bento)</small>
+                    </span>
+                    <span class="fx-switch" aria-hidden="true"></span>
+                  </button>
+                </div>
+
+                <div class="acc-group" id="brandBarBlock">
+                  <div class="acc-group-title">Бренд в шапке кадра</div>
+                  <button type="button" class="fx-row" data-fx="brand">
+                    <span class="fx-copy">
+                      <strong>Показывать бренд в шапке</strong>
+                      <small>Название или аккаунт в правом верхнем углу кадра (в Bento и Rail)</small>
+                    </span>
+                    <span class="fx-switch" aria-hidden="true"></span>
+                  </button>
+                  <div class="brand-inline-grid">
+                    <label class="wiz-inline-field">
+                      <span>Название</span>
+                      <input type="text" id="brandName" class="wiz-text-input" maxlength="100" placeholder="МОЯ СТУДИЯ" aria-label="Бренд в шапке">
+                    </label>
+                    <label class="wiz-inline-field">
+                      <span>Аккаунт</span>
+                      <input type="text" id="brandHandle" class="wiz-text-input" maxlength="100" placeholder="@studio" aria-label="Аккаунт">
+                    </label>
+                  </div>
+                </div>
+
+                <div class="acc-group" id="baseTextureGroup">
+                  <div class="acc-group-title">Фактура фона</div>
+                  <div class="acc-row">
+                    <span class="acc-row-label">Тип узора</span>
+                    <div class="pill-row" id="patternPills">
+                      <button type="button" class="choice-pill" data-pattern="grid">Сетка</button>
+                      <button type="button" class="choice-pill" data-pattern="dots">Точки</button>
+                      <button type="button" class="choice-pill" data-pattern="diagonal">Линии</button>
+                      <button type="button" class="choice-pill" data-pattern="clean">Чистый</button>
+                    </div>
+                  </div>
+                  <div class="acc-row" id="patternSizeRow">
+                    <span class="acc-row-label">Шаг узора</span>
+                    <div class="pill-row" id="patternSizePills">
+                      <button type="button" class="choice-pill" data-psize="24">Мелкий</button>
+                      <button type="button" class="choice-pill" data-psize="36">Средний</button>
+                      <button type="button" class="choice-pill" data-psize="48">Крупный</button>
+                      <button type="button" class="choice-pill" data-psize="64">Редкий</button>
+                    </div>
+                  </div>
+                  <div class="acc-row" id="patternOpacityRow">
+                    <span class="acc-row-label">Яркость узора</span>
+                    <div class="range-row">
+                      <input type="range" id="patternOpacityRange" min="0" max="100" step="2" value="15" aria-label="Яркость или прозрачность узора фона">
+                      <output id="patternOpacityVal" class="range-val">15%</output>
+                    </div>
+                  </div>
+                  <div class="acc-row">
+                    <span class="acc-row-label">Зернистость</span>
+                    <div class="range-row">
+                      <input type="range" id="grainRange" min="0" max="100" step="5" value="50" aria-label="Зернистость бумаги">
+                      <output id="grainVal" class="range-val">50%</output>
+                    </div>
+                  </div>
+                  <div class="acc-row">
+                    <span class="acc-row-label">Виньетка</span>
+                    <div class="range-row">
+                      <input type="range" id="vignetteRange" min="0" max="50" step="2" value="14" aria-label="Затемнение по краям">
+                      <output id="vignetteVal" class="range-val">14%</output>
+                    </div>
+                  </div>
+                  <div class="acc-row">
+                    <span class="acc-row-label">Подсветка сцен</span>
+                    <div class="pill-row align-center" style="gap:10px">
+                      <div class="color-chip-hex-wrap" title="Цвет свечения фона сцен">
+                        <input type="color" id="whiteGlowColorInput" value="#FFFFFF" aria-label="Цвет подсветки фона сцен">
+                        <input type="text" class="hex-input" data-hex-for="whiteGlowColorInput" value="#FFFFFF" maxlength="7" spellcheck="false" autocomplete="off" aria-label="HEX цвет подсветки сцен">
+                      </div>
+                      <div class="range-row" style="flex:1;min-width:110px">
+                        <input type="range" id="glowRange" min="0" max="40" step="2" value="18" aria-label="Подсветка фона сцен">
+                        <output id="glowVal" class="range-val">18%</output>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 2. КАРТОЧКИ -->
+              <div class="wiz-pane" data-wpane="cards" role="tabpanel" hidden>
+                <div class="acc-group" id="cardTextGroup">
+                  <div class="acc-group-title">Заголовки и цвет текста карточек</div>
+                  <div class="acc-row">
+                    <span class="acc-row-label">Шрифт</span>
+                    <div class="pill-row" id="fontPills"></div>
+                  </div>
+                  <div class="color-grid-2">
+                    <div class="color-card sc-color-card" id="cardInkRow" data-sc-prop="card_ink">
+                      <div class="sc-head">
+                        <span class="sc-title">
+                          <span>Текст обычной</span>
+                          <span class="sc-badge" data-sc-badge><i class="sc-badge-dot"></i><span data-sc-name>Светлый</span></span>
+                        </span>
+                        <button type="button" class="mini-apply-all" data-apply-all="card_ink" title="Применить цвет текста обычной карточки на все экраны">На все</button>
+                      </div>
+                      <div class="sc-body">
+                        <div class="color-card-ctrl">
+                          <input type="color" id="screenCardInkColor" data-sc-input="card_ink" aria-label="Цвет текста обычной карточки">
+                          <input type="text" class="hex-input" data-hex-for="screenCardInkColor" maxlength="7" spellcheck="false" autocomplete="off">
+                        </div>
+                        <div class="sc-dots" data-sc-dots="card_ink">
+                          <button type="button" class="sc-dot" data-sc-switch="paper" title="Светлый экран" aria-label="Светлый экран"></button>
+                          <button type="button" class="sc-dot" data-sc-switch="dark" title="Тёмный экран" aria-label="Тёмный экран"></button>
+                          <button type="button" class="sc-dot" data-sc-switch="alert" title="Акцентный экран" aria-label="Акцентный экран"></button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="color-card sc-color-card" id="accentCardInkRow" data-sc-prop="accent_card_ink">
+                      <div class="sc-head">
+                        <span class="sc-title">
+                          <span>Текст акцентной</span>
+                          <span class="sc-badge" data-sc-badge><i class="sc-badge-dot"></i><span data-sc-name>Светлый</span></span>
+                        </span>
+                        <button type="button" class="mini-apply-all" data-apply-all="accent_card_ink" title="Применить цвет текста акцентной карточки на все экраны">На все</button>
+                      </div>
+                      <div class="sc-body">
+                        <div class="color-card-ctrl">
+                          <input type="color" id="screenAccentCardInkColor" data-sc-input="accent_card_ink" aria-label="Цвет текста акцентной карточки">
+                          <input type="text" class="hex-input" data-hex-for="screenAccentCardInkColor" maxlength="7" spellcheck="false" autocomplete="off">
+                        </div>
+                        <div class="sc-dots" data-sc-dots="accent_card_ink">
+                          <button type="button" class="sc-dot" data-sc-switch="paper" title="Светлый экран" aria-label="Светлый экран"></button>
+                          <button type="button" class="sc-dot" data-sc-switch="dark" title="Тёмный экран" aria-label="Тёмный экран"></button>
+                          <button type="button" class="sc-dot" data-sc-switch="alert" title="Акцентный экран" aria-label="Акцентный экран"></button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="acc-row" id="kpiColorRow" title="Дополнительная строка под заголовком карточки (например, «9:16 ФОРМАТ»)">
+                    <span class="acc-row-label">Доп. текст</span>
+                    <div class="pill-row align-center" id="kpiColorPills">
+                      <button type="button" class="choice-pill" data-kpicol="">Авто</button>
+                      <button type="button" class="choice-pill" data-kpicol="accent">Акцент</button>
+                      <div class="color-chip-hex-wrap" title="Свой цвет доп. текста карточки">
+                        <input type="color" id="kpiColorInput" aria-label="Цвет доп. текста карточки">
+                        <input type="text" class="hex-input" data-hex-for="kpiColorInput" maxlength="7" spellcheck="false" autocomplete="off" aria-label="HEX цвет доп. текста карточки">
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="acc-group" id="cardPlaqueGroup">
+                  <div class="acc-group-title">Фон плашек</div>
+                  <div class="plaque-stack">
+                    <div class="color-card sc-color-card" id="cardNormalPlaqueRow" data-sc-prop="card">
+                      <div class="sc-head">
+                        <span class="sc-title">
+                          <span>Обычная плашка</span>
+                          <span class="sc-badge" data-sc-badge><i class="sc-badge-dot"></i><span data-sc-name>Светлый</span></span>
+                        </span>
+                        <div class="sc-actions">
+                          <button type="button" class="mini-reset-link" data-plaque-grad="card" title="Включить или выключить градиент обычной плашки">градиент</button>
+                          <button type="button" class="mini-apply-all" data-apply-all="card" title="Применить фон обычной плашки ко всем экранам">На все</button>
+                        </div>
+                      </div>
+                      <div class="sc-body">
+                        <div class="color-card-ctrl">
+                          <input type="color" id="screenCardColor" data-sc-input="card" aria-label="Фон обычной плашки">
+                          <input type="text" class="hex-input" data-hex-for="screenCardColor" maxlength="7" spellcheck="false" autocomplete="off">
+                        </div>
+                        <div class="sc-dots" data-sc-dots="card">
+                          <button type="button" class="sc-dot" data-sc-switch="paper" title="Светлый экран" aria-label="Светлый экран"></button>
+                          <button type="button" class="sc-dot" data-sc-switch="dark" title="Тёмный экран" aria-label="Тёмный экран"></button>
+                          <button type="button" class="sc-dot" data-sc-switch="alert" title="Акцентный экран" aria-label="Акцентный экран"></button>
+                        </div>
+                      </div>
+                      <div class="plaque-grad-row" id="plaqueGradRow_card" hidden>
+                        <span class="plaque-grad-label">Цвет 2</span>
+                        <div class="color-chip-hex-wrap" title="Конечный цвет градиента карточки">
+                          <input type="color" id="screenCardGradColor" aria-label="Второй цвет градиента обычной плашки">
+                          <input type="text" class="hex-input" data-hex-for="screenCardGradColor" maxlength="7" spellcheck="false" autocomplete="off">
+                        </div>
+                        <div class="pill-row grad-angle-pills" data-plaque-angle="card">
+                          <button type="button" class="choice-pill" data-angle="90" title="Слева направо (90°)">→</button>
+                          <button type="button" class="choice-pill" data-angle="135" title="По диагонали (135°)">↘</button>
+                          <button type="button" class="choice-pill" data-angle="180" title="Сверху вниз (180°)">↓</button>
+                          <button type="button" class="choice-pill" data-angle="45" title="По диагонали (45°)">↗</button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="color-card sc-color-card" id="cardAccentPlaqueRow" data-sc-prop="accent_card">
+                      <div class="sc-head">
+                        <span class="sc-title">
+                          <span>Акцентная плашка</span>
+                          <span class="sc-badge" data-sc-badge><i class="sc-badge-dot"></i><span data-sc-name>Светлый</span></span>
+                        </span>
+                        <div class="sc-actions">
+                          <button type="button" class="mini-reset-link" data-plaque-grad="accent_card" title="Включить или выключить градиент акцентной плашки">градиент</button>
+                          <button type="button" class="mini-apply-all" data-apply-all="accent_card" title="Применить фон акцентной плашки ко всем экранам">На все</button>
+                        </div>
+                      </div>
+                      <div class="sc-body">
+                        <div class="color-card-ctrl">
+                          <input type="color" id="screenAccentCardColor" data-sc-input="accent_card" aria-label="Фон акцентной плашки">
+                          <input type="text" class="hex-input" data-hex-for="screenAccentCardColor" maxlength="7" spellcheck="false" autocomplete="off">
+                        </div>
+                        <div class="sc-dots" data-sc-dots="accent_card">
+                          <button type="button" class="sc-dot" data-sc-switch="paper" title="Светлый экран" aria-label="Светлый экран"></button>
+                          <button type="button" class="sc-dot" data-sc-switch="dark" title="Тёмный экран" aria-label="Тёмный экран"></button>
+                          <button type="button" class="sc-dot" data-sc-switch="alert" title="Акцентный экран" aria-label="Акцентный экран"></button>
+                        </div>
+                      </div>
+                      <div class="plaque-grad-row" id="plaqueGradRow_accent_card" hidden>
+                        <span class="plaque-grad-label">Цвет 2</span>
+                        <div class="color-chip-hex-wrap" title="Конечный цвет градиента акцентной карточки">
+                          <input type="color" id="screenAccentCardGradColor" aria-label="Второй цвет градиента акцентной плашки">
+                          <input type="text" class="hex-input" data-hex-for="screenAccentCardGradColor" maxlength="7" spellcheck="false" autocomplete="off">
+                        </div>
+                        <div class="pill-row grad-angle-pills" data-plaque-angle="accent_card">
+                          <button type="button" class="choice-pill" data-angle="90" title="Слева направо (90°)">→</button>
+                          <button type="button" class="choice-pill" data-angle="135" title="По диагонали (135°)">↘</button>
+                          <button type="button" class="choice-pill" data-angle="180" title="Сверху вниз (180°)">↓</button>
+                          <button type="button" class="choice-pill" data-angle="45" title="По диагонали (45°)">↗</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="acc-group" id="cardShapeGroup">
+                  <div class="acc-group-title">Форма, поверхность и тени</div>
+                  <div class="acc-row">
+                    <span class="acc-row-label">Поверхность</span>
+                    <div class="pill-row" id="surfacePills">
+                      <button type="button" class="choice-pill" data-surface="solid">Сплошная</button>
+                      <button type="button" class="choice-pill" data-surface="glass">Стекло</button>
+                    </div>
+                  </div>
+                  <div class="acc-row">
+                    <span class="acc-row-label">Плотность фона</span>
+                    <div class="range-row">
+                      <input type="range" id="cardOpacityRange" min="10" max="100" step="5" value="100" aria-label="Плотность фона карточки">
+                      <output id="cardOpacityVal" class="range-val">100%</output>
+                    </div>
+                  </div>
+                  <div class="acc-row">
+                    <span class="acc-row-label">Скругление</span>
+                    <div class="pill-row radius-icon-row" id="radiusPills">
+                      <button type="button" class="choice-pill radius-pill" data-radius="8" title="Острые углы (8 px)" aria-label="Острые углы">
+                        <svg viewBox="0 0 26 18" width="24" height="17" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="1.5" width="22" height="15" rx="0.5"/></svg>
+                      </button>
+                      <button type="button" class="choice-pill radius-pill" data-radius="16" title="Средние углы (16 px)" aria-label="Средние углы">
+                        <svg viewBox="0 0 26 18" width="24" height="17" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="1.5" width="22" height="15" rx="3"/></svg>
+                      </button>
+                      <button type="button" class="choice-pill radius-pill" data-radius="22" title="Мягкие углы (22 px)" aria-label="Мягкие углы">
+                        <svg viewBox="0 0 26 18" width="24" height="17" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="1.5" width="22" height="15" rx="5.5"/></svg>
+                      </button>
+                      <button type="button" class="choice-pill radius-pill" data-radius="36" title="Пилюли (36 px)" aria-label="Пилюли">
+                        <svg viewBox="0 0 26 18" width="24" height="17" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="1.5" width="22" height="15" rx="7.5"/></svg>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="acc-row">
+                    <span class="acc-row-label">Отступ сетки</span>
+                    <div class="pill-row" id="cardGapPills">
+                      <button type="button" class="choice-pill" data-gap="16">16 px</button>
+                      <button type="button" class="choice-pill" data-gap="24">24 px</button>
+                      <button type="button" class="choice-pill" data-gap="32">32 px</button>
+                    </div>
+                  </div>
+                  <div class="acc-row">
+                    <span class="acc-row-label">Тень</span>
+                    <div class="pill-row" id="shadowPills">
+                      <button type="button" class="choice-pill" data-shadow="halftone">Полутон</button>
+                      <button type="button" class="choice-pill" data-shadow="hard">Жёсткая</button>
+                      <button type="button" class="choice-pill" data-shadow="soft">Мягкая</button>
+                      <button type="button" class="choice-pill" data-shadow="glow">Свечение</button>
+                      <button type="button" class="choice-pill" data-shadow="none">Нет</button>
+                    </div>
+                  </div>
+                  <div class="acc-row" id="shadowOffsetRow">
+                    <span class="acc-row-label">Сдвиг тени</span>
+                    <div class="pill-row" id="shadowOffsetPills">
+                      <button type="button" class="choice-pill" data-offset="8">8 px</button>
+                      <button type="button" class="choice-pill" data-offset="14">14 px</button>
+                      <button type="button" class="choice-pill" data-offset="18">18 px</button>
+                      <button type="button" class="choice-pill" data-offset="24">24 px</button>
+                    </div>
+                  </div>
+                  <div class="acc-row" id="shadowGlowRow">
+                    <span class="acc-row-label">Свечение <button type="button" class="mini-reset-link" id="resetShadowGlowBtn" title="Брать из главного акцента">авто</button></span>
+                    <div class="pill-row align-center" style="gap:10px">
+                      <div class="color-chip-hex-wrap" title="Цвет свечения карточек">
+                        <input type="color" id="shadowGlowColorInput" aria-label="Цвет свечения карточек">
+                        <input type="text" class="hex-input" data-hex-for="shadowGlowColorInput" maxlength="7" spellcheck="false" autocomplete="off" aria-label="HEX цвет свечения карточек">
+                      </div>
+                      <div class="range-row" style="flex:1;min-width:110px">
+                        <input type="range" id="shadowGlowOpacityRange" min="10" max="100" step="5" value="45" aria-label="Яркость свечения карточек">
+                        <output id="shadowGlowOpacityVal" class="range-val">45%</output>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="acc-row">
+                    <span class="acc-row-label">Обводка</span>
+                    <div class="pill-row align-center" id="borderWidthPills">
+                      <button type="button" class="choice-pill" data-bw="0">Нет</button>
+                      <button type="button" class="choice-pill" data-bw="2">2 px</button>
+                      <button type="button" class="choice-pill" data-bw="3">3 px</button>
+                      <button type="button" class="choice-pill" data-bw="4">4 px</button>
+                      <div class="color-chip-hex-wrap" title="Цвет рамки и жёсткой тени">
+                        <input type="color" id="borderColorInput" aria-label="Цвет рамки">
+                        <input type="text" class="hex-input" data-hex-for="borderColorInput" maxlength="7" spellcheck="false" autocomplete="off" aria-label="HEX цвет рамки">
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="acc-group" id="cardBadgesGroup">
+                  <div class="acc-group-title">Значки и иконки в карточках</div>
+                  <div class="acc-row">
+                    <span class="acc-row-label">Элементы</span>
+                    <div class="pill-row" id="badgeLogicPills">
+                      <button type="button" class="choice-pill" data-blogic="icons">Иконки</button>
+                      <button type="button" class="choice-pill" data-blogic="auto_badges">Номера 01, 02</button>
+                      <button type="button" class="choice-pill" data-blogic="auto_highlight">Акцентная плашка</button>
+                    </div>
+                  </div>
+                  <div class="acc-row">
+                    <span class="acc-row-label">Стиль</span>
+                    <div class="pill-row" id="badgeStylePills">
+                      <button type="button" class="choice-pill" data-badge="solid">Заливка</button>
+                      <button type="button" class="choice-pill" data-badge="bordered">Рамка</button>
+                      <button type="button" class="choice-pill" data-badge="soft_tint">Тон</button>
+                      <button type="button" class="choice-pill" data-badge="outline">Контур</button>
+                      <button type="button" class="choice-pill" data-badge="minimal">Чистые</button>
+                    </div>
+                  </div>
+                  <div class="acc-row">
+                    <span class="acc-row-label">Углы значка</span>
+                    <div class="pill-row" id="badgeRadiusPills">
+                      <button type="button" class="choice-pill" data-bradius="6">Острые</button>
+                      <button type="button" class="choice-pill" data-bradius="16">Средние</button>
+                      <button type="button" class="choice-pill" data-bradius="999">Круг</button>
+                    </div>
+                  </div>
+                  <div class="color-grid-2">
+                    <div class="color-card sc-color-card badge-color-card" id="badgeFillCard">
+                      <span class="color-card-label">Фон значка <button type="button" class="mini-reset-link" id="resetBadgeFillBtn" title="Брать из акцента">авто</button></span>
+                      <div class="sc-body">
+                        <div class="color-card-ctrl">
+                          <input type="color" id="badgeFillColor" aria-label="Цвет заливки значка">
+                          <input type="text" class="hex-input" data-hex-for="badgeFillColor" maxlength="7" spellcheck="false" autocomplete="off">
+                        </div>
+                        <div class="sc-dots badge-quick-dots" id="badgeFillDots">
+                          <button type="button" class="sc-dot" data-qfill="accent" title="Главный акцент" aria-label="Фон значка: главный акцент"></button>
+                          <button type="button" class="sc-dot" data-qfill="highlight" title="Жёлтый / выделение" aria-label="Фон значка: жёлтый"></button>
+                          <button type="button" class="sc-dot" data-qfill="#111111" title="Чёрный" aria-label="Фон значка: чёрный"></button>
+                          <button type="button" class="sc-dot" data-qfill="#FFFFFF" title="Белый" aria-label="Фон значка: белый"></button>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="color-card sc-color-card badge-color-card" id="badgeInkCard">
+                      <span class="color-card-label">Цвет иконки <button type="button" class="mini-reset-link" id="resetBadgeInkBtn" title="Автоматический цвет по стилю">авто</button></span>
+                      <div class="sc-body">
+                        <div class="color-card-ctrl">
+                          <input type="color" id="badgeInkColor" aria-label="Цвет символа иконки">
+                          <input type="text" class="hex-input" data-hex-for="badgeInkColor" maxlength="7" spellcheck="false" autocomplete="off">
+                        </div>
+                        <div class="sc-dots badge-quick-dots" id="badgeInkDots">
+                          <button type="button" class="sc-dot" data-qink="#FFFFFF" title="Белый" aria-label="Цвет иконки: белый"></button>
+                          <button type="button" class="sc-dot" data-qink="#111111" title="Чёрный" aria-label="Цвет иконки: чёрный"></button>
+                          <button type="button" class="sc-dot" data-qink="accent" title="Главный акцент" aria-label="Цвет иконки: главный акцент"></button>
+                          <button type="button" class="sc-dot" data-qink="highlight" title="Жёлтый / выделение" aria-label="Цвет иконки: жёлтый"></button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 3. ТЕКСТ И ТИТРЫ -->
+              <div class="wiz-pane" data-wpane="text" role="tabpanel" hidden>
+                <div class="acc-group" id="captionGroup">
+                  <div class="acc-group-title">Субтитры</div>
+                  <div class="acc-row">
+                    <span class="acc-row-label">Шрифт титров</span>
+                    <div class="pill-row" id="sansFontPills"></div>
+                  </div>
+                  <div class="acc-row">
+                    <span class="acc-row-label">Размер титров</span>
+                    <div class="pill-row" id="captionSizePills">
+                      <button type="button" class="choice-pill" data-capsize="48">48 px</button>
+                      <button type="button" class="choice-pill" data-capsize="54">54 px</button>
+                      <button type="button" class="choice-pill" data-capsize="58">58 px</button>
+                      <button type="button" class="choice-pill" data-capsize="64">64 px</button>
+                    </div>
+                  </div>
+                  <div class="color-card sc-color-card" id="captionInkRow" data-sc-prop="ink">
+                    <div class="sc-head">
+                      <span class="sc-title">
+                        <span>Цвет текста титров</span>
+                        <span class="sc-badge" data-sc-badge><i class="sc-badge-dot"></i><span data-sc-name>Светлый</span></span>
+                      </span>
+                    </div>
+                    <div class="sc-body">
+                      <div class="color-card-ctrl">
+                        <input type="color" id="screenInkColor" data-sc-input="ink" aria-label="Цвет текста титров">
+                        <input type="text" class="hex-input" data-hex-for="screenInkColor" maxlength="7" spellcheck="false" autocomplete="off">
+                      </div>
+                      <div class="sc-dots" data-sc-dots="ink">
+                        <button type="button" class="sc-dot" data-sc-switch="paper" title="Светлый экран" aria-label="Светлый экран"></button>
+                        <button type="button" class="sc-dot" data-sc-switch="dark" title="Тёмный экран" aria-label="Тёмный экран"></button>
+                        <button type="button" class="sc-dot" data-sc-switch="alert" title="Акцентный экран" aria-label="Акцентный экран"></button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="acc-group" id="keywordGroup">
+                  <div class="acc-group-title">Акцентные слова в титрах</div>
+                  <div class="acc-row">
+                    <span class="acc-row-label">Выделение</span>
+                    <div class="pill-row" id="keywordStylePills">
+                      <button type="button" class="choice-pill" data-kw="italic_accent">Курсив</button>
+                      <button type="button" class="choice-pill" data-kw="highlight_pill">Плашка</button>
+                      <button type="button" class="choice-pill" data-kw="outline_box">Контур</button>
+                    </div>
+                  </div>
+                  <div class="acc-row">
+                    <span class="acc-row-label">Шрифт акцента</span>
+                    <div class="pill-row" id="keywordFontPills"></div>
+                  </div>
+                  <div class="plaque-stack">
+                    <div class="color-card sc-color-card" id="keywordColorRow" data-sc-prop="highlight">
+                      <div class="sc-head">
+                        <span class="sc-title">
+                          <span id="keywordColorTitle">Цвет выделения слов</span>
+                          <span class="sc-badge" data-sc-badge><i class="sc-badge-dot"></i><span data-sc-name>Светлый</span></span>
+                        </span>
+                        <div class="sc-actions">
+                          <button type="button" class="mini-reset-link" id="resetHighlightAutoBtn" title="Брать из главного акцента" hidden>авто</button>
+                          <button type="button" class="mini-apply-all" data-apply-all="highlight" title="Применить цвет выделения ко всем экранам">На все</button>
+                        </div>
+                      </div>
+                      <div class="sc-body">
+                        <div class="color-card-ctrl">
+                          <input type="color" id="screenHighlightColor" data-sc-input="highlight" aria-label="Цвет выделения слов в титрах">
+                          <input type="text" class="hex-input" data-hex-for="screenHighlightColor" maxlength="7" spellcheck="false" autocomplete="off">
+                        </div>
+                        <div class="sc-dots" data-sc-dots="highlight">
+                          <button type="button" class="sc-dot" data-sc-switch="paper" title="Светлый экран" aria-label="Светлый экран"></button>
+                          <button type="button" class="sc-dot" data-sc-switch="dark" title="Тёмный экран" aria-label="Тёмный экран"></button>
+                          <button type="button" class="sc-dot" data-sc-switch="alert" title="Акцентный экран" aria-label="Акцентный экран"></button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="color-card sc-color-card" id="keywordPillBgRow" data-sc-prop="highlight_bg" hidden>
+                      <div class="sc-head">
+                        <span class="sc-title">
+                          <span>Цвет фона плашки</span>
+                          <span class="sc-badge" data-sc-badge><i class="sc-badge-dot"></i><span data-sc-name>Светлый</span></span>
+                        </span>
+                        <div class="sc-actions">
+                          <button type="button" class="mini-reset-link" id="resetHighlightBgAutoBtn" title="Вернуть цвет плашки по умолчанию">авто</button>
+                          <button type="button" class="mini-apply-all" data-apply-all="highlight_bg" title="Применить цвет плашки ко всем экранам">На все</button>
+                        </div>
+                      </div>
+                      <div class="sc-body">
+                        <div class="color-card-ctrl">
+                          <input type="color" id="screenHighlightBgColor" data-sc-input="highlight_bg" aria-label="Цвет фона плашки акцентных слов">
+                          <input type="text" class="hex-input" data-hex-for="screenHighlightBgColor" maxlength="7" spellcheck="false" autocomplete="off">
+                        </div>
+                        <div class="sc-dots" data-sc-dots="highlight_bg">
+                          <button type="button" class="sc-dot" data-sc-switch="paper" title="Светлый экран" aria-label="Светлый экран"></button>
+                          <button type="button" class="sc-dot" data-sc-switch="dark" title="Тёмный экран" aria-label="Тёмный экран"></button>
+                          <button type="button" class="sc-dot" data-sc-switch="alert" title="Акцентный экран" aria-label="Акцентный экран"></button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="acc-group" id="letteringGroup">
+                  <div class="acc-group-title">Леттеринг (заметка снизу слева)</div>
+                  <button type="button" class="fx-row" data-fx="lettering">
+                    <span class="fx-copy">
+                      <strong>Показывать заметку</strong>
+                      <small>Рукописная пометка в левом нижнем углу (в шаблоне Bento)</small>
+                    </span>
+                    <span class="fx-switch" aria-hidden="true"></span>
+                  </button>
+                  <div class="acc-group-sub" id="letteringDetailsWrap">
+                    <div class="acc-row">
+                      <span class="acc-row-label">Шрифт</span>
+                      <div class="pill-row" id="letteringFontPills"></div>
+                    </div>
+                    <div class="acc-row">
+                      <span class="acc-row-label">Размер</span>
+                      <div class="range-row">
+                        <input type="range" id="letteringSizeRange" min="42" max="76" step="2" value="58" aria-label="Размер шрифта леттеринга">
+                        <output id="letteringSizeVal" class="range-val">58 px</output>
+                      </div>
+                    </div>
+                    <div class="acc-row">
+                      <span class="acc-row-label">Цвет</span>
+                      <div class="pill-row align-center" id="letteringColorPills">
+                        <button type="button" class="choice-pill" data-lcol="">Авто</button>
+                        <button type="button" class="choice-pill" data-lcol="accent">Акцент</button>
+                        <div class="color-chip-hex-wrap" title="Свой цвет леттеринга">
+                          <input type="color" id="letteringColorInput" aria-label="Свой цвет леттеринга">
+                          <input type="text" class="hex-input" data-hex-for="letteringColorInput" maxlength="7" spellcheck="false" autocomplete="off" aria-label="HEX цвет леттеринга">
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 4. ЭФФЕКТЫ -->
+              <div class="wiz-pane" data-wpane="effects" role="tabpanel" hidden>
+                <div class="acc-group">
+                  <div class="acc-group-title">Графические акценты поверх карточек</div>
+                  <div class="fx-list" id="fxToggleList">
+                    <button type="button" class="fx-row" data-fx="arrows">
+                      <span class="fx-copy">
+                        <strong>Стрелки и связки</strong>
+                        <small>Рисуемые дуги, соединяющие связанные карточки в кадре</small>
+                      </span>
+                      <span class="fx-switch" aria-hidden="true"></span>
+                    </button>
+                    <div class="acc-row fx-sub-row" id="arrowColorRow">
+                      <span class="acc-row-label">Цвет стрелок</span>
+                      <div class="pill-row align-center" id="arrowColorPills">
+                        <button type="button" class="choice-pill" data-acol="">Авто</button>
+                        <button type="button" class="choice-pill" data-acol="accent">Акцент</button>
+                        <button type="button" class="choice-pill" data-acol="yellow">Выделение</button>
+                        <div class="color-chip-hex-wrap" title="Свой цвет стрелок">
+                          <input type="color" id="arrowColorInput" aria-label="Цвет стрелок">
+                          <input type="text" class="hex-input" data-hex-for="arrowColorInput" maxlength="7" spellcheck="false" autocomplete="off" aria-label="HEX цвет стрелок">
+                        </div>
+                      </div>
+                    </div>
+
+                    <button type="button" class="fx-row" data-fx="stamps">
+                      <span class="fx-copy">
+                        <strong>Печати</strong>
+                        <small>Штампы-метки поверх карточек при появлении (например, «СТИЛЬ»)</small>
+                      </span>
+                      <span class="fx-switch" aria-hidden="true"></span>
+                    </button>
+                    <div class="acc-row fx-sub-row" id="stampColorRow">
+                      <span class="acc-row-label">Цвет печатей</span>
+                      <div class="pill-row align-center" id="stampColorPills">
+                        <button type="button" class="choice-pill" data-scol="">Авто</button>
+                        <button type="button" class="choice-pill" data-scol="accent">Акцент</button>
+                        <button type="button" class="choice-pill" data-scol="yellow">Выделение</button>
+                        <div class="color-chip-hex-wrap" title="Свой цвет печатей">
+                          <input type="color" id="stampColorInput" aria-label="Цвет печатей">
+                          <input type="text" class="hex-input" data-hex-for="stampColorInput" maxlength="7" spellcheck="false" autocomplete="off" aria-label="HEX цвет печатей">
+                        </div>
+                      </div>
+                    </div>
+
+                    <button type="button" class="fx-row" data-fx="clicks">
+                      <span class="fx-copy">
+                        <strong>Клик курсора</strong>
+                        <small>Наведение стрелки-курсора с нажатием и перекраской плашки (2-я сцена)</small>
+                      </span>
+                      <span class="fx-switch" aria-hidden="true"></span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 5. ФИНАЛ (CTA) -->
+              <div class="wiz-pane" data-wpane="cta" role="tabpanel" hidden>
+                <div class="acc-group" id="ctaFormatGroup">
+                  <div class="acc-group-title">Два формата призыва в конце</div>
+                  <div class="acc-row">
+                    <span class="acc-row-label">Предпросмотр</span>
+                    <div class="pill-row" id="ctaPlatformPills">
+                      <button type="button" class="choice-pill" data-cplat="instagram">Instagram · слово</button>
+                      <button type="button" class="choice-pill" data-cplat="other">Остальные · ссылка в шапке</button>
+                    </div>
+                  </div>
+                  <div class="acc-row">
+                    <span class="acc-row-label">Ссылка в шапке</span>
+                    <input type="text" id="brandTelegramUrl" class="wiz-text-input" maxlength="100" placeholder="t.me/channel или @bot" aria-label="Ссылка на Telegram для YouTube и TikTok CTA">
+                  </div>
+                  <p class="acc-hint">Для Instagram в окне вводится кодовое слово, а для YouTube и TikTok — единое окно со ссылкой в шапке профиля.</p>
+                </div>
+
+                <div class="acc-group" id="ctaSceneGroup">
+                  <div class="acc-group-title">Фон и атмосфера финала</div>
+                  <div class="acc-row">
+                    <span class="acc-row-label">Фон сцены</span>
+                    <div class="pill-row" id="ctaBgPills">
+                      <button type="button" class="choice-pill" data-ctabg="">Авто</button>
+                      <button type="button" class="choice-pill" data-ctabg="paper">Светлый</button>
+                      <button type="button" class="choice-pill" data-ctabg="dark">Тёмный</button>
+                      <button type="button" class="choice-pill" data-ctabg="red">Акцент</button>
+                    </div>
+                  </div>
+                  <div class="acc-row">
+                    <span class="acc-row-label">Ореол финала</span>
+                    <div class="pill-row align-center" style="gap:10px">
+                      <div class="color-chip-hex-wrap" title="Цвет ореола фона на экране CTA">
+                        <input type="color" id="outroGlowColorInput" value="#FD3820" aria-label="Цвет ореола на экране CTA">
+                        <input type="text" class="hex-input" data-hex-for="outroGlowColorInput" value="#FD3820" maxlength="7" spellcheck="false" autocomplete="off" aria-label="HEX цвет ореола финала">
+                      </div>
+                      <div class="range-row" style="flex:1;min-width:110px">
+                        <input type="range" id="outroGlowRange" min="0" max="40" step="2" value="8" aria-label="Яркость ореола на экране CTA">
+                        <output id="outroGlowVal" class="range-val">8%</output>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="acc-row">
+                    <span class="acc-row-label">Конфетти</span>
+                    <div class="pill-row" id="ctaConfettiPills">
+                      <button type="button" class="choice-pill" data-confetti="true">Вкл</button>
+                      <button type="button" class="choice-pill" data-confetti="false">Выкл</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="acc-group" id="ctaColorsGroup">
+                  <div class="acc-group-title">Цвета окна CTA</div>
+                  <div class="color-grid-2">
+                    <div class="color-card compact">
+                      <span class="color-card-label">Окно CTA <button type="button" class="mini-reset-link" id="resetCtaCardBgBtn" title="Сбросить на белый">авто</button></span>
+                      <div class="color-card-ctrl">
+                        <input type="color" id="ctaCardBgColor" aria-label="Фон окна CTA">
+                        <input type="text" class="hex-input" data-hex-for="ctaCardBgColor" maxlength="7" spellcheck="false" autocomplete="off" aria-label="HEX фон окна CTA">
+                      </div>
+                    </div>
+                    <div class="color-card compact">
+                      <span class="color-card-label">Планка сверху <button type="button" class="mini-reset-link" id="resetCtaBarBgBtn" title="Сбросить на тёмный">авто</button></span>
+                      <div class="color-card-ctrl">
+                        <input type="color" id="ctaBarBgColor" aria-label="Верхняя планка окна CTA">
+                        <input type="text" class="hex-input" data-hex-for="ctaBarBgColor" maxlength="7" spellcheck="false" autocomplete="off" aria-label="HEX верхней планки CTA">
+                      </div>
+                    </div>
+                    <div class="color-card compact">
+                      <span class="color-card-label">Кнопка <button type="button" class="mini-reset-link" id="resetCtaButtonBgBtn" title="Брать из акцента">авто</button></span>
+                      <div class="color-card-ctrl">
+                        <input type="color" id="ctaButtonBgColor" aria-label="Цвет кнопки CTA">
+                        <input type="text" class="hex-input" data-hex-for="ctaButtonBgColor" maxlength="7" spellcheck="false" autocomplete="off" aria-label="HEX цвет кнопки CTA">
+                      </div>
+                    </div>
+                    <div class="color-card compact">
+                      <span class="color-card-label">После нажатия <button type="button" class="mini-reset-link" id="resetCtaDoneBgBtn" title="Зелёный по умолчанию">авто</button></span>
+                      <div class="color-card-ctrl">
+                        <input type="color" id="ctaDoneBgColor" aria-label="Цвет уведомления Готово">
+                        <input type="text" class="hex-input" data-hex-for="ctaDoneBgColor" maxlength="7" spellcheck="false" autocomplete="off" aria-label="HEX цвет уведомления Готово">
+                      </div>
+                    </div>
+                    <div class="color-card compact" style="grid-column: 1 / -1">
+                      <span class="color-card-label">Плашка слова <button type="button" class="mini-reset-link" id="resetCtaBadgeBgBtn" title="Жёлтый цвет выделения по умолчанию">авто</button></span>
+                      <div class="color-card-ctrl">
+                        <input type="color" id="ctaBadgeBgColor" aria-label="Цвет плашки кодового слова в CTA">
+                        <input type="text" class="hex-input" data-hex-for="ctaBadgeBgColor" maxlength="7" spellcheck="false" autocomplete="off" aria-label="HEX цвет плашки кодового слова в CTA">
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <aside class="preview-stage-col" aria-label="Предпросмотр 9:16">
+            <div class="preview-viewport-box" id="previewZoomBox">
+              <button type="button" class="btn-zoom-close" id="closeZoomBtn" aria-label="Выйти из полного экрана" title="Закрыть (Esc)">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+
+              <div class="wiz-phone">
+                <div id="picture">
+                  <iframe id="releaseFrame" title="Живой предпросмотр стиля"></iframe>
+                  <div class="wiz-inspector" id="previewInspector" aria-label="Нажмите на любой элемент предпросмотра для настройки">
+                    <div class="wiz-hover-box" id="inspectorBox" hidden>
+                      <span class="wiz-hover-tag" id="inspectorTag"></span>
+                    </div>
+                    <div class="wiz-bg-hint" id="inspectorBgHint" hidden></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="wiz-player-bar" id="liveControls">
+                <button type="button" id="playRelease" class="btn-play" title="Воспроизвести" disabled>
+                  <svg class="icon-play" viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>
+                </button>
+                <div class="time-display">
+                  <output id="releaseClock">0:00</output>
+                  <span class="time-sep">/</span>
+                  <span id="releaseDuration">0:00</span>
+                </div>
+                <div class="seek-wrap">
+                  <input type="range" id="releaseTime" min="0" max="0" step="1" value="0" aria-label="Кадр предпросмотра" disabled>
+                </div>
+                <button type="button" id="zoomPreviewBtn" class="btn-zoom" title="Открыть на весь экран" aria-label="Увеличить предпросмотр" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7"/>
+                    <line x1="20" y1="20" x2="16" y2="16"/>
+                    <line x1="11" y1="8" x2="11" y2="14"/>
+                    <line x1="8" y1="11" x2="14" y2="11"/>
+                  </svg>
+                </button>
+              </div>
+              <output id="playerStatus" class="wiz-status" role="status"></output>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- Этап 3: Стиль и параметры GIF и картинок -->
+      <section class="quiz-stage quiz-centered" data-panel="3" hidden>
+        <div class="gif-step-stack">
+          <div class="gif-grid-head">
+            <div class="gif-head-left">
+              <span class="gif-opt-label" id="gifGridLabel">Формат</span>
+              <div class="gif-media-segmented" id="gifMediaModeSwitch" role="radiogroup" aria-label="Формат визуальных вставок">
+                <button type="button" class="gif-seg-btn active" data-mmode="gif" role="radio" aria-checked="true">Только GIF</button>
+                <button type="button" class="gif-seg-btn" data-mmode="mixed" role="radio" aria-checked="false">GIF + Картинки</button>
+                <button type="button" class="gif-seg-btn" data-mmode="image" role="radio" aria-checked="false">Только картинки</button>
+              </div>
+            </div>
+            <div class="gif-head-actions">
+              <button type="button" class="gif-custom-style-btn" id="openCustomGifStyleBtn" title="Описать свой стиль GIF">
+                <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.5 2.5a1.8 1.8 0 0 1 2.5 2.5L5.5 13.5 2 14.5l1-3.5Z"/></svg>
+                <span id="customGifStyleBtnText">Свой стиль GIF</span>
+              </button>
+              <button type="button" class="gif-custom-style-btn" id="openCustomImageStyleBtn" title="Описать стиль изображений">
+                <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.5 2.5a1.8 1.8 0 0 1 2.5 2.5L5.5 13.5 2 14.5l1-3.5Z"/></svg>
+                <span id="customImageStyleBtnText">Стиль картинок</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="gif-style-grid" id="gifStyleGrid" role="radiogroup" aria-label="Стиль вставок"></div>
+
+          <div class="gif-options-bar">
+            <div class="gif-opt-col">
+              <span class="gif-opt-label" id="gifCountLabel">Количество GIF за ролик</span>
+              <div class="gif-share-segmented" id="gifShareSegmented">
+                <div class="gif-seg-pills" id="gifCountPills">
+                  <button type="button" class="gif-seg-btn" data-gif="4">4</button>
+                  <button type="button" class="gif-seg-btn" data-gif="8">8</button>
+                  <button type="button" class="gif-seg-btn" data-gif="12">12</button>
+                  <button type="button" class="gif-seg-btn" data-gif="14">14</button>
+                </div>
+                <span class="gif-seg-sep" aria-hidden="true"></span>
+                <label class="gif-custom-wrap" id="gifCustomWrap" title="Указать точное количество вставок от 0 до 14">
+                  <input type="number" id="gifCustomInput" min="0" max="14" step="1" placeholder="Своё" aria-label="Своё количество вставок (от 0 до 14)">
+                  <span class="gif-custom-pct" aria-hidden="true">шт</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="gif-opt-col">
+              <span class="gif-opt-label" id="gifStyleMixLabel">Разнообразие стилей</span>
+              <div class="gif-share-segmented" id="gifStyleMixSwitch" role="radiogroup" aria-label="Разнообразие стилей GIF">
+                <div class="gif-seg-pills">
+                  <button type="button" class="gif-seg-btn active" data-smix="mix" role="radio" aria-checked="true" title="Основной выбранный стиль + подходящие по смыслу вариации сцен (UI, схемы, коллаж и т.д.)">Микс по смыслу</button>
+                  <button type="button" class="gif-seg-btn" data-smix="strict" role="radio" aria-checked="false" title="Только выбранный базовый стиль без смешивания других стилей">Строго 1 стиль</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="gif-opt-col gif-opt-col-wide">
+              <span class="gif-opt-label" id="gifAllowedLabel">Что разрешено внутри GIF</span>
+              <div class="gif-allowed-checks" id="gifAllowedChecks">
+                <button type="button" class="gif-check-chip active" data-allow="character" aria-pressed="true">
+                  <svg class="gcc-check" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3.5 8.5 6.5 11.5 12.5 4.5"/></svg>
+                  <span>Персонажи</span>
+                </button>
+                <button type="button" class="gif-check-chip active" data-allow="text" aria-pressed="true">
+                  <svg class="gcc-check" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3.5 8.5 6.5 11.5 12.5 4.5"/></svg>
+                  <span>Надписи</span>
+                </button>
+                <button type="button" class="gif-check-chip active" data-allow="diagrams" aria-pressed="true">
+                  <svg class="gcc-check" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3.5 8.5 6.5 11.5 12.5 4.5"/></svg>
+                  <span>Схемы</span>
+                </button>
+                <button type="button" class="gif-check-chip active" data-allow="interfaces" aria-pressed="true">
+                  <svg class="gcc-check" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3.5 8.5 6.5 11.5 12.5 4.5"/></svg>
+                  <span>Интерфейсы</span>
+                </button>
+                <button type="button" class="gif-check-chip active" data-allow="photo" aria-pressed="true" title="Разрешить вставку фотовырезок реальных объектов, техники и людей с растром (когда отключено — рисуется в основном стиле)">
+                  <svg class="gcc-check" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3.5 8.5 6.5 11.5 12.5 4.5"/></svg>
+                  <span>Фотовырезки</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Этап 1: Персонаж и липсинк -->
+      <section class="quiz-stage quiz-centered" data-panel="4" hidden>
+        <div class="skin-cards" id="skinCards"></div>
+
+        <div class="saved-skin-cal-row" id="savedSkinCalRow" hidden></div>
+
+        <div class="new-skin-box" id="newSkinBox" hidden>
+          <div class="new-skin-top-row">
+            <input type="text" id="newSkinName" maxlength="80" placeholder="Название персонажа (необязательно)" aria-label="Название персонажа">
+            <button type="button" class="btn-wiz-ghost btn-wiz-sm" id="copyFourPosesPromptBtn" title="Скопировать промпт для генерации 4 поз в нейросети">Промпт 4 поз</button>
+            <button type="button" class="btn-wiz-outline btn-wiz-sm" id="openWizardMouthEditorBtn" disabled>Рот и тест</button>
+          </div>
+          <div class="pose-upload-grid" id="poseUploadGrid"></div>
+        </div>
+      </section>
+
+      <!-- Этап 3: Озвучка, музыка и режим GIF -->
+      <section class="quiz-stage quiz-centered" data-panel="5" hidden>
+        <div class="step4-stack">
+          <div class="step4-group">
+            <span class="section-kicker">Способ озвучки</span>
+            <div class="voice-mode-cards" id="voiceModeCards">
+              <button type="button" class="mode-card" data-vmode="manual">
+                <strong>Своё аудио</strong>
+                <span>Без ключей</span>
+              </button>
+              <button type="button" class="mode-card" data-vmode="lumean">
+                <strong>Lumean TTS</strong>
+                <span>По тексту</span>
+              </button>
+              <button type="button" class="mode-card" data-vmode="elevenlabs">
+                <strong>ElevenLabs</strong>
+                <span>По тексту</span>
+              </button>
+            </div>
+
+            <form class="voice-config-box" id="voiceConfigBox" onsubmit="return false" autocomplete="off" hidden>
+              <div class="voice-config-grid">
+                <label class="wiz-field" id="lumeanTplWrap">
+                  <span>Шаблон голоса</span>
+                  <input type="text" id="lumeanTemplate" maxlength="150" placeholder="Константин">
+                </label>
+                <div class="wiz-field" id="elevenVoiceWrap" hidden>
+                  <span>Голос ElevenLabs</span>
+                  <div class="wiz-voice-select-row">
+                    <select id="elevenVoiceId"></select>
+                    <button type="button" class="btn-wiz-ghost btn-wiz-sm" id="wizLoadElevenVoicesBtn">Обновить</button>
+                  </div>
+                  <small class="wiz-voice-note" id="wizElevenStatus"></small>
+                </div>
+                <label class="wiz-field">
+                  <span id="apiKeyLabel">Ключ API</span>
+                  <input type="password" id="voiceApiKey" autocomplete="new-password" placeholder="Если уже сохранён — пусто">
+                </label>
+              </div>
+            </form>
+          </div>
+
+          <div class="step4-group">
+            <div class="gif-head-row">
+              <span class="section-kicker">Фоновая музыка</span>
+              <span class="music-auto-note">Громкость и баланс с речью система подбирает сама</span>
+            </div>
+            <div class="music-picker-card" id="wizardMusicCard">
+              <div class="music-track-info">
+                <span class="music-track-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 18V5l12-2v13"/>
+                    <circle cx="6" cy="18" r="3"/>
+                    <circle cx="18" cy="16" r="3"/>
+                  </svg>
+                </span>
+                <div class="music-track-meta">
+                  <strong id="wizardMusicName">Музыка не выбрана</strong>
+                  <span id="wizardMusicSub">MP3, WAV, M4A или OGG до 24 МБ</span>
+                </div>
+              </div>
+              <div class="music-track-actions">
+                <button type="button" class="btn-wiz-ghost btn-wiz-sm" id="wizardMusicPlayBtn" hidden>Прослушать</button>
+                <label class="btn-wiz-outline btn-wiz-sm music-upload-btn" for="wizardMusicInput">
+                  <span id="wizardMusicBtnText">Выбрать трек</span>
+                  <input type="file" id="wizardMusicInput" accept="audio/*,.mp3,.wav,.m4a,.ogg" hidden>
+                </label>
+                <button type="button" class="btn-wiz-ghost btn-wiz-sm" id="wizardMusicRemoveBtn" hidden>Убрать</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="step4-group">
+            <div class="gif-head-row">
+              <span class="section-kicker">Как создавать GIF и картинки в роликах</span>
+              <span class="music-auto-note">Можно менять в разделе «Настройки → GIF»</span>
+            </div>
+            <div class="wiz-gif-mode-row" id="wizGifModeCards">
+              <button type="button" class="mode-card" data-gmode="manual">
+                <strong>Ручной режим</strong>
+                <span>Выдаёт промпт для генерации и принимает готовый файл</span>
+              </button>
+              <button type="button" class="mode-card" data-gmode="kie">
+                <strong>Автоматически · Kie.ai API</strong>
+                <span>Генерация GIF и картинок через API Kie.ai (gpt-image-2-6-economy)</span>
+              </button>
+            </div>
+            <form class="voice-config-box" id="kieConfigBox" onsubmit="return false" autocomplete="off" hidden>
+              <div class="wiz-field">
+                <span>Ключ Kie.ai API</span>
+                <div class="wiz-voice-select-row">
+                  <input type="password" id="kieApiKey" autocomplete="new-password" placeholder="Если уже сохранён — пусто">
+                  <button type="button" class="btn-wiz-ghost btn-wiz-sm" id="wizCheckKieBtn">Проверить баланс</button>
+                </div>
+                <small class="wiz-voice-note" id="wizKieStatus"></small>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- Этап 4: Готово / Первый ролик -->
+      <section class="quiz-stage quiz-done" data-panel="6" hidden>
+        <div class="done-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <h1 class="quiz-title">Студия готова к работе</h1>
+        <p class="done-sub" id="doneSummaryLine"></p>
+
+        <div class="next-actions-grid">
+          <button type="button" class="next-card primary" id="createFirstReelBtn">
+            <strong>Создать первый ролик</strong>
+            <span>Открыть конструктор выпуска</span>
+          </button>
+          <a href="/review.html" class="next-card" id="openStudioReviewsLink">
+            <strong>Панель роликов</strong>
+            <span>К списку выпусков</span>
+          </a>
+        </div>
+        <output id="nextActionStatus" class="wiz-status" role="status"></output>
+      </section>
+
+      <dialog class="gif-custom-modal" id="customGifStyleModal" aria-labelledby="customGifStyleTitle">
+        <form class="gif-custom-modal-card" id="customGifStyleForm" method="dialog">
+          <div class="gif-modal-head">
+            <h2 id="customGifStyleTitle">Свой стиль GIF</h2>
+            <button type="button" class="gif-modal-close" id="closeCustomGifStyleBtn" aria-label="Закрыть окно">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="3" x2="13" y2="13"/><line x1="13" y1="3" x2="3" y2="13"/></svg>
+            </button>
+          </div>
+          <textarea id="customGifStyleInput" rows="4" maxlength="400" placeholder="Опишите желаемый стиль GIF: палитра, графика, настроение и детали"></textarea>
+          <p class="gif-modal-hint" id="customGifStyleHint">Описание сохранится и будет использоваться при генерации GIF вместо выбранного пресета.</p>
+          <div class="gif-modal-actions">
+            <button type="button" class="btn-wiz-ghost gif-modal-clear" id="clearCustomGifStyleBtn" hidden>Сбросить</button>
+            <div class="gif-modal-actions-right">
+              <button type="button" class="btn-wiz-ghost" id="cancelCustomGifStyleBtn">Отмена</button>
+              <button type="submit" class="btn-wiz-primary" id="saveCustomGifStyleBtn">Сохранить</button>
+            </div>
+          </div>
+        </form>
+      </dialog>
+
+      <dialog class="gif-custom-modal save-preset-modal" id="savePresetModal" aria-labelledby="savePresetTitle">
+        <form class="gif-custom-modal-card" id="savePresetForm" method="dialog">
+          <div class="gif-modal-head">
+            <h2 id="savePresetTitle">Сохранить пресет дизайна</h2>
+            <button type="button" class="gif-modal-close" id="closeSavePresetModalBtn" aria-label="Закрыть окно">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="3" x2="13" y2="13"/><line x1="13" y1="3" x2="3" y2="13"/></svg>
+            </button>
+          </div>
+          <div class="save-preset-preview-row">
+            <div class="save-preset-mini-wrap" id="savePresetPreviewBox"></div>
+            <div class="save-preset-preview-info">
+              <strong id="savePresetPreviewTitle">Текущий стиль студии</strong>
+              <span id="savePresetPreviewFacts"></span>
+            </div>
+          </div>
+          <label class="save-preset-field">
+            <span>Название пресета</span>
+            <input type="text" id="savePresetNameInput" maxlength="60" placeholder="Например: Неон техно · 3 фона" required>
+          </label>
+          <label class="save-preset-field">
+            <span>Короткая заметка (необязательно)</span>
+            <input type="text" id="savePresetTaglineInput" maxlength="120" placeholder="Оставьте пустым для автоматического описания">
+          </label>
+          <p class="save-preset-error" id="savePresetError" hidden></p>
+          <div class="gif-modal-actions">
+            <span class="gif-modal-hint">Сохранится палитра, шаблон, карточки, фоны и стиль GIF.</span>
+            <div class="gif-modal-actions-right">
+              <button type="button" class="btn-wiz-ghost" id="cancelSavePresetBtn">Отмена</button>
+              <button type="submit" class="btn-wiz-primary" id="confirmSavePresetBtn">Сохранить пресет</button>
+            </div>
+          </div>
+        </form>
+      </dialog>
+
+      <footer class="quiz-footer" id="quizFooter">
+        <button type="button" class="btn-wiz-ghost" id="prevStepBtn" disabled>Назад</button>
+        <div class="footer-status-wrap">
+          <output id="wizardSaveStatus" class="wiz-status" role="status"></output>
+          <button type="button" class="mini-reset-link" id="discardDraftBtn" hidden>Сбросить к сохранённому</button>
+          <button type="button" class="wiz-cross-link" id="applyExternalStyleBtn" hidden>Агент обновил стиль · Применить</button>
+        </div>
+        <div class="wizard-footer-right">
+          <button type="button" class="btn-wiz-outline" id="saveStyleBtn" hidden>Сохранить</button>
+          <button type="button" class="btn-wiz-primary" id="nextStepBtn">Далее</button>
+          <button type="button" class="btn-wiz-primary" id="saveWizardBtn" hidden>Сохранить и готово</button>
+        </div>
+      </footer>
+    </div>
+  </main>
+</body>
+</html>

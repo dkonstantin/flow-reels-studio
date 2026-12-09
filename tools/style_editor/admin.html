@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Настройки · Поток контента</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/client.css">
+  <link rel="stylesheet" href="/studio.css">
+  <link rel="stylesheet" href="/studio-header.css?v=20261123_01">
+  <link rel="stylesheet" href="/admin.css?v=10-20261201">
+  <link rel="stylesheet" href="/mouth_editor.css?v=4-20261130">
+  <script src="/mouth_editor.js?v=3-20261130" defer></script>
+  <script src="/client.js?v=15-20261201" defer></script>
+  <script src="/stage-sound.js?v=20261123_01" defer></script>
+  <script src="/setup.js?v=9-20261127" defer></script>
+</head>
+<body class="admin-page">
+  <header class="studio-header">
+    <a class="header-brand" href="/review.html">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        <path d="M7 4.5v15L19 12z" fill="currentColor"/>
+      </svg>
+      <span>Поток контента</span>
+    </a>
+    <nav class="header-nav" aria-label="Разделы студии">
+      <button type="button" id="stageSound" class="stage-sound" aria-label="Звук готовности" aria-pressed="false" title="Включить звук готовности">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>
+        </svg>
+      </button>
+      <a href="/review.html">Ролики</a>
+      <a href="/wizard.html">Мастер стиля</a>
+      <a href="/admin.html" aria-current="page">Настройки</a>
+    </nav>
+  </header>
+
+  <main class="admin-container">
+    <div class="admin-top-bar">
+      <h1>Настройки студии</h1>
+      <a href="/wizard.html" class="admin-wizard-link">Мастер стиля →</a>
+    </div>
+
+    <nav class="admin-tabs-bar" id="adminTabs" role="tablist" aria-label="Разделы настроек">
+      <button type="button" class="admin-tab-btn active" data-atab="profile" role="tab" aria-selected="true">Профиль и звук</button>
+      <button type="button" class="admin-tab-btn" data-atab="character" role="tab" aria-selected="false">Персонаж</button>
+      <button type="button" class="admin-tab-btn" data-atab="gif" role="tab" aria-selected="false">Генерация GIF</button>
+      <button type="button" class="admin-tab-btn" data-atab="keys" role="tab" aria-selected="false">Ключи и боты</button>
+    </nav>
+
+    <!-- 1. Профиль и звук -->
+    <section class="admin-pane" data-apane="profile" role="tabpanel">
+      <form id="profile" class="admin-stack">
+        <div class="admin-card">
+          <h2>Бренд и ссылка для финала</h2>
+          <div class="settings-fields">
+            <label>Название студии
+              <input name="name" required maxlength="100">
+            </label>
+            <label>Аккаунт в кадре
+              <input name="handle" maxlength="100" placeholder="@ваш_аккаунт">
+            </label>
+            <label>Имя Telegram-бота (если есть)
+              <input name="telegram_bot" maxlength="100" placeholder="@ваш_бот">
+            </label>
+            <label>Ссылка для финала (YT / TT)
+              <input name="telegram_url" maxlength="100" placeholder="t.me/ваш_бот или ваш-сайт.ru">
+            </label>
+          </div>
+        </div>
+
+        <div class="admin-card">
+          <h2>Оформление роликов</h2>
+          <p class="admin-hint" id="styleSummaryHint">Загружаем текущее оформление…</p>
+          <div class="save-row">
+            <a href="/wizard.html?step=style" class="admin-link-btn">Настроить в мастере стиля</a>
+            <button type="button" id="resetFactoryStyleBtn">Сбросить стиль до заводских настроек</button>
+          </div>
+          <output id="resetStyleStatus" role="status"></output>
+        </div>
+
+        <div class="admin-card">
+          <h2>Озвучка по умолчанию</h2>
+          <div class="settings-fields">
+            <label>Сервис озвучки
+              <select name="voiceProvider">
+                <option value="lumean">Lumean</option>
+                <option value="elevenlabs">ElevenLabs</option>
+              </select>
+            </label>
+            <label id="lumeanVoice">Шаблон голоса в Lumean
+              <input name="voice" required maxlength="150">
+            </label>
+            <label id="elevenlabsVoice" hidden>Голос ElevenLabs
+              <select name="elevenlabsVoiceId" aria-describedby="elevenlabsStatus" disabled>
+                <option value="">Выберите голос</option>
+              </select>
+            </label>
+          </div>
+          <div class="save-row" id="elevenlabsActions" hidden>
+            <button type="button" id="loadElevenlabsVoices">Обновить список голосов</button>
+            <button type="button" id="openConnections">Настроить ключ API</button>
+            <output id="elevenlabsStatus" role="status"></output>
+          </div>
+        </div>
+
+        <div class="admin-card">
+          <h2>Ролик и фоновая музыка</h2>
+          <div class="settings-fields">
+            <label>Количество GIF в ролике (0–14)
+              <input id="gifCount" name="gifCount" type="number" min="0" max="14" step="1" required>
+            </label>
+            <div class="admin-music-box">
+              <div class="admin-music-head">
+                <div class="admin-music-meta">
+                  <span class="admin-field-label">Фоновая музыка</span>
+                  <small>Можно добавить несколько треков. Выбранный трек используется по умолчанию для новых роликов, громкость и баланс под голос подбираются автоматически.</small>
+                </div>
+                <label class="admin-file-btn" for="adminMusicInput">
+                  <span id="adminMusicBtnText">+ Добавить треки</span>
+                  <input id="adminMusicInput" name="music" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg" multiple hidden>
+                </label>
+              </div>
+              <div class="admin-music-list" id="adminMusicList" role="radiogroup" aria-label="Фоновые треки студии"></div>
+              <output id="adminMusicStatus" class="admin-music-status" role="status"></output>
+            </div>
+          </div>
+        </div>
+
+        <div class="admin-save-bar">
+          <button type="submit" class="primary" id="saveProfileBtn">Сохранить настройки</button>
+          <output id="profileStatus" role="status"></output>
+        </div>
+      </form>
+    </section>
+
+    <!-- 2. Персонаж -->
+    <section class="admin-pane" data-apane="character" role="tabpanel" hidden>
+      <div class="admin-stack">
+        <div class="admin-card">
+          <h2>Активный персонаж (4 позы)</h2>
+          <p class="admin-hint" id="placeholderNotice" hidden>Персонаж ещё не загружен. Загрузите 4 позы вашего персонажа ниже или пройдите <a href="/wizard.html?welcome=1">мастер настройки с нуля</a>.</p>
+          <form id="chooseSkin" class="admin-subform">
+            <div class="skin-current">
+              <label>Скин для новых роликов
+                <select id="activeSkin"></select>
+              </label>
+              <button type="submit" class="primary">Применить скин</button>
+              <button type="button" id="deleteSkinBtn" class="admin-danger-btn" hidden>Удалить скин</button>
+            </div>
+          </form>
+          <div id="savedPoses" class="admin-poses-grid"></div>
+          <div class="save-row">
+            <button type="button" id="copyLipsync">Скопировать запрос для проверки липсинка</button>
+            <button type="button" id="toggleAddSkinBtn">+ Добавить скин (4 позы)</button>
+          </div>
+          <output id="lipsyncStatus" role="status"></output>
+          <output id="skinStatus" role="status"></output>
+        </div>
+
+        <div class="admin-card" id="addSkinWrap" hidden>
+          <h2>Новый скин с четырьмя позами</h2>
+          <form id="addSkin" class="admin-subform">
+            <label>Название скина
+              <input name="name" required maxlength="80" placeholder="Например, бирюзовый свитшот">
+            </label>
+            <p class="admin-hint">Подготовьте 4 изображения одинакового размера. После загрузки губы определяются автоматически, и вы можете вручную наложить, вытянуть и протестировать рот на каждой позе.</p>
+            <div class="settings-fields" id="skinPoses"></div>
+            <div class="save-row">
+              <button type="button" id="openAdminMouthEditorBtn" disabled>Открыть редактор рта и тест</button>
+              <button type="submit" class="primary">Добавить и использовать</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Генерация GIF -->
+    <section class="admin-pane" data-apane="gif" role="tabpanel" hidden>
+      <div class="admin-stack">
+        <form id="gifSettings" class="admin-card" autocomplete="off">
+          <h2>Режим генерации GIF</h2>
+          <input type="hidden" name="mode" id="gifModeInput" value="manual">
+          <div class="admin-mode-grid" id="gifModeCards">
+            <button type="button" class="admin-mode-card active" data-gmode="manual">
+              <strong>Ручной режим</strong>
+              <span>Промпты выдаются в чате, файлы импортируются вручную</span>
+            </button>
+            <button type="button" class="admin-mode-card" data-gmode="kie">
+              <strong>Автоматический · Kie.ai API</strong>
+              <span>Генерация GIF через API Kie.ai (gpt-image-2-6-economy)</span>
+            </button>
+          </div>
+          <div class="save-row">
+            <button type="submit" class="primary">Сохранить режим GIF</button>
+            <output id="gifSettingsStatus" role="status"></output>
+          </div>
+
+          <div id="kieSetup" hidden>
+            <h3>Подключение Kie.ai API</h3>
+            <p id="kieState" role="status"></p>
+            <p class="admin-hint">Используются модели <code>gpt-image-2-6/economy-text-to-image</code> и <code>gpt-image-2-6/economy-image-to-image</code>. При отклонении промпта моделью выполняется до 3 попыток с модификацией формулировки, при отказе промпт передаётся в ручной импорт.</p>
+            <div class="save-row">
+              <button id="kieCheckBtn" type="button">Проверить ключ и баланс</button>
+              <button id="kieOpenKeysBtn" type="button">Настроить ключ Kie.ai</button>
+            </div>
+            <output id="kieActionStatus" role="status"></output>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- 4. Ключи и боты -->
+    <section class="admin-pane" data-apane="keys" role="tabpanel" hidden>
+      <div class="admin-stack">
+        <form id="keys" class="admin-card" autocomplete="off">
+          <h2>Ключи API и Telegram</h2>
+          <div class="settings-fields">
+            <div class="connection-field">
+              <label id="lumean-key-label" for="lumean-key">Ключ Lumean</label>
+              <div class="connection-controls">
+                <input id="lumean-key" name="LUMEAN_API_KEY" type="password" autocomplete="new-password">
+                <textarea id="lumean-key-saved" aria-labelledby="lumean-key-label" rows="2" spellcheck="false" readonly hidden></textarea>
+                <button type="button" aria-label="Показать сохранённое значение: Ключ Lumean" aria-expanded="false" aria-controls="lumean-key-saved" hidden>Показать</button>
+              </div>
+            </div>
+            <div class="connection-field">
+              <label id="elevenlabs-key-label" for="elevenlabs-key">Ключ ElevenLabs</label>
+              <div class="connection-controls">
+                <input id="elevenlabs-key" name="ELEVENLABS_API_KEY" type="password" autocomplete="new-password">
+                <textarea id="elevenlabs-key-saved" aria-labelledby="elevenlabs-key-label" rows="2" spellcheck="false" readonly hidden></textarea>
+                <button type="button" aria-label="Показать сохранённое значение: Ключ ElevenLabs" aria-expanded="false" aria-controls="elevenlabs-key-saved" hidden>Показать</button>
+              </div>
+            </div>
+            <div class="connection-field">
+              <label id="kie-key-label" for="kie-key">Ключ Kie.ai (GIF API)</label>
+              <div class="connection-controls">
+                <input id="kie-key" name="KIE_API_KEY" type="password" autocomplete="new-password">
+                <textarea id="kie-key-saved" aria-labelledby="kie-key-label" rows="2" spellcheck="false" readonly hidden></textarea>
+                <button type="button" aria-label="Показать сохранённое значение: Ключ Kie.ai (GIF API)" aria-expanded="false" aria-controls="kie-key-saved" hidden>Показать</button>
+              </div>
+            </div>
+            <div class="connection-field">
+              <label id="telegram-token-label" for="telegram-token">Токен Telegram-бота</label>
+              <div class="connection-controls">
+                <input id="telegram-token" name="TELEGRAM_BOT_TOKEN" type="password" autocomplete="new-password">
+                <textarea id="telegram-token-saved" aria-labelledby="telegram-token-label" rows="2" spellcheck="false" readonly hidden></textarea>
+                <button type="button" aria-label="Показать сохранённое значение: Токен Telegram-бота" aria-expanded="false" aria-controls="telegram-token-saved" hidden>Показать</button>
+              </div>
+            </div>
+            <div class="connection-field">
+              <label id="telegram-chat-label" for="telegram-chat">ID чата Telegram</label>
+              <div class="connection-controls">
+                <input id="telegram-chat" name="TELEGRAM_CHAT_ID" autocomplete="off">
+                <textarea id="telegram-chat-saved" aria-labelledby="telegram-chat-label" rows="2" spellcheck="false" readonly hidden></textarea>
+                <button type="button" aria-label="Показать сохранённое значение: ID чата Telegram" aria-expanded="false" aria-controls="telegram-chat-saved" hidden>Показать</button>
+              </div>
+            </div>
+          </div>
+          <div class="save-row">
+            <button type="submit" class="primary">Сохранить подключения</button>
+            <output id="keyStatus" role="status"></output>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

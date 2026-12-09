@@ -1,0 +1,45 @@
+{
+  "fps": 30,
+  "duration": 4,
+  "mode": "dynamic",
+  "audio_file": "preview-silence.wav",
+  "handle": "@your.brand",
+  "cta_word": "",
+  "chapters": [
+    {
+      "id": "intro",
+      "label": "Начало",
+      "scene": "DynamicRailScene",
+      "start": 0,
+      "end": 2
+    },
+    {
+      "id": "cta",
+      "label": "Финал",
+      "scene": "Outro",
+      "start": 2,
+      "end": 4
+    }
+  ],
+  "groups": [
+    {
+      "start": 0.3,
+      "end": 1.8,
+      "ch": 0,
+      "words": [
+        {
+          "w": "Пример",
+          "s": 0.3,
+          "kw": false
+        }
+      ]
+    }
+  ],
+  "words": [
+    {
+      "w": "Пример",
+      "s": 0.3,
+      "ch": 0
+    }
+  ]
+}

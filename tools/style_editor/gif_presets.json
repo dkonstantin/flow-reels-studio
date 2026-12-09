@@ -1,0 +1,93 @@
+{
+  "version": "2.1.0",
+  "styles": [
+    {
+      "id": "illustration",
+      "name": "2D Комикс-Ризограф",
+      "short": "Плоский вектор, тушь и растр",
+      "tag": "Авторский вектор",
+      "description": "Плоский векторный рисунок, уверенный контур и точечный полиграфический растр в тенях в цветах вашего стиля.",
+      "sample_gif": "/gif-samples/illustration.gif",
+      "aspect": "wide",
+      "prompt_template": "Bold 2D flat editorial comic and vintage Risograph ink illustration isolated on a solid uniform {card} background: confident outlines in {ink}, flat solid 2D cel fills strictly in {accent}, {accent_dark}, and {highlight}, subtle halftone print dots inside shadows. Centered clean composition filling 85-92% of the frame with NO cluttered room scenery.",
+      "best_for": "Метафоры, персонажи, объекты, идеи и хуки."
+    },
+    {
+      "id": "neon",
+      "name": "Неон на тёмном",
+      "short": "Светящиеся контуры и волны",
+      "tag": "Тёмный неон",
+      "description": "Контурная неоновая графика и световые импульсы на глубоком тёмном фоне.",
+      "sample_gif": "/gif-samples/neon.gif",
+      "aspect": "wide",
+      "prompt_template": "Crisp minimalist vector neon line-art motion graphic isolated on a deep solid #0B090B dark background: glowing contour strokes and light pulses strictly in {accent}, {highlight}, and electric cyan, clean localized bloom fading completely before frame edges. Smooth continuous motion, NOT cartoon ink.",
+      "best_for": "Технологии, энергия, динамичные метафоры и тёмные экраны."
+    },
+    {
+      "id": "minimal",
+      "name": "Минимализм и линии",
+      "short": "Чистая геометрия и баланс",
+      "tag": "Чистая геометрия",
+      "description": "Строгие геометрические линии, воздух вокруг объектов и сдержанный цветовой акцент из палитры ролика.",
+      "sample_gif": "/gif-samples/minimal.gif",
+      "aspect": "wide",
+      "prompt_template": "Ultra-clean Swiss minimalist flat vector motion graphic isolated on a solid uniform {card} background: precise hairline geometry and clean shapes in {ink}, generous breathing space, restrained focal highlights strictly in {accent} and {highlight}, smooth fluid motion.",
+      "best_for": "Инфографика, формулы, чистые метафоры и минималистичные видео."
+    },
+    {
+      "id": "clay",
+      "name": "Тактильный 3D / Clay",
+      "short": "Мягкий матовый пластилин",
+      "tag": "Объём и форма",
+      "description": "Мягкий матовый пластилиновый 3D-объём с чистым силуэтом и окраской строго по палитре стиля.",
+      "sample_gif": "/gif-samples/clay.gif",
+      "aspect": "wide",
+      "prompt_template": "Stylized matte 3D clay and plasticine object animation isolated on a solid uniform {card} background: soft rounded tactile volumetric forms colored strictly using {accent}, {highlight}, {ink}, and {accent_dark}, smooth diffuse studio lighting, crisp silhouette, energetic spring pop motion.",
+      "best_for": "Яркие тактильные объекты, иконки и дружелюбный визуал."
+    },
+    {
+      "id": "blueprint",
+      "name": "Схемы и Чертёж",
+      "short": "Изометрия, узлы и потоки",
+      "tag": "Архитектура и потоки",
+      "description": "Изометрические модули, структурные линии и световые импульсы потоков данных на тёмной схеме.",
+      "sample_gif": "/gif-samples/blueprint.gif",
+      "aspect": "wide",
+      "prompt_template": "Clean precision isometric technical schematic and explanatory diagram on a solid uniform {card} background: crisp node modules and structural connecting lines in {ink}, animated signal flow pulses and key callouts strictly in {accent} and {highlight}. Readable geometry, no cluttered background.",
+      "best_for": "Алгоритмы, цепочки автоматизации, процессы и сравнение систем."
+    },
+    {
+      "id": "collage",
+      "name": "Бумажный коллаж",
+      "short": "Слои бумаги и стоп-моушен",
+      "tag": "Аппликация",
+      "description": "Многослойная вырезка из фактурной бумаги с мягкими тенями и тактильным ритмом стоп-моушена.",
+      "sample_gif": "/gif-samples/collage.gif",
+      "aspect": "wide",
+      "prompt_template": "Tactile layered paper cutout stop-motion collage isolated on a solid uniform {card} background: crisp die-cut paper edges with subtle real paper drop shadows and matte craft-paper grain, palette strictly in {ink}, {accent}, {accent_dark}, and {highlight}. Clean silhouette, no edges touching borders.",
+      "best_for": "Истории, маршруты, идеи и тёплый тактильный визуал."
+    },
+    {
+      "id": "ui",
+      "name": "Интерфейс и Терминал",
+      "short": "Окна софта, чат и код",
+      "tag": "UI и Код",
+      "description": "Аккуратные окна программ, чат-панели, терминалы и посимвольный ввод с подсветкой акцентом темы.",
+      "sample_gif": "/gif-samples/ui.gif",
+      "aspect": "wide",
+      "prompt_template": "Crisp pixel-accurate software UI card, chat widget or terminal window framed cleanly inside a solid uniform {card} background: sharp typography and structural chrome in {ink}, interactive buttons, cursors and active badges strictly colored with {accent} and {highlight}. Clean digital product mockup, NOT hand-drawn cartoon ink.",
+      "best_for": "Настройка сервисов, промпты, терминал, дашборды и SaaS."
+    },
+    {
+      "id": "photo",
+      "name": "Фото-вырезка с растром",
+      "short": "Фото-объекты с полиграфией",
+      "tag": "Коллаж и девайсы",
+      "description": "Реалистичные фото-объекты на ровном фоне карточки с полиграфическим растром и акцентами стиля.",
+      "sample_gif": "/gif-samples/photo.gif",
+      "aspect": "square",
+      "prompt_template": "High-contrast editorial photographic cutout isolated on a solid uniform {card} background: crisp subject isolation with subtle halftone screen-print edge texture and graphic accent motion rings strictly in {accent} and {highlight}. Studio product collage look, clean edges.",
+      "best_for": "Устройства, чипы, серверы, реальные предметы и техника."
+    }
+  ]
+}

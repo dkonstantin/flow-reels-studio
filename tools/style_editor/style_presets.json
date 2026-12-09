@@ -1,0 +1,533 @@
+{
+  "version": "1.0.0",
+  "presets": [
+    {
+      "id": "tactile-signature",
+      "name": "Базовый стиль",
+      "tagline": "Базовый настраиваемый стиль студии",
+      "template": "tactile",
+      "default_theme": "red",
+      "design_patch": {
+        "style_preset": "tactile-signature",
+        "visual_style_preset": "risograph",
+        "default_template": "tactile",
+        "backgrounds": {
+          "paper": {
+            "bg": "#f4f2ee",
+            "bg2": "#EAE7E0",
+            "dot_color": "rgba(0,0,0,0.028)",
+            "ink": "#111111",
+            "ink2": "#2A2A2A",
+            "mute": "#9A978F",
+            "faint": "#C9C6BE",
+            "line": "#DAD6CD",
+            "card": "#FFFFFF",
+            "stamp_tone": "accent"
+          },
+          "dark": {
+            "bg": "#0e0e12",
+            "dot_color": "rgba(255,255,255,0.03)",
+            "ink": "#FFFFFF",
+            "highlight": "#FFE600",
+            "highlight_dim": "#8A7A00",
+            "mute": "#BDBAA8",
+            "card": "#1B1B1C",
+            "stamp_tone": "yellow"
+          },
+          "alert": {
+            "bg": "#E62A14",
+            "dot_color": "rgba(0,0,0,0.045)",
+            "ink": "#FFFFFF",
+            "highlight": "#FFFFFF",
+            "mute": "#FFFFFF",
+            "stamp_tone": "yellow"
+          }
+        },
+        "background_style": {
+          "pattern": "grid",
+          "pattern_size": 36,
+          "grain_opacity": 0.5,
+          "vignette_opacity": 0.14,
+          "outro_glow_opacity": 0.08,
+          "white_glow_color": "#FFFFFF",
+          "white_glow_center": "50% 44%",
+          "white_glow_radius": "68%",
+          "dark_white_glow_opacity": 0.18,
+          "alert_white_glow_opacity": 0.2
+        },
+        "typography": {
+          "sans": "Manrope",
+          "serif_italic": "Bitter",
+          "display": "Bebas Neue Cyrillic",
+          "mono": "JetBrains Mono",
+          "handwriting": "Caveat"
+        },
+        "card_defaults": {
+          "radius": 16,
+          "sticker_card_radius": 16,
+          "badge_radius": 16,
+          "badge_style": "solid",
+          "card_surface": "solid",
+          "border_width": 0,
+          "border_color": "#111111",
+          "shadow_style": "halftone",
+          "halftone_offset": 18
+        },
+        "caption_style": {
+          "font_size": 58,
+          "keyword_style": "italic_accent",
+          "keyword_font": "Bitter",
+          "dark_keyword_color": "#ffe600"
+        },
+        "animation_preferences": {
+          "backgrounds": ["paper", "dark", "red"],
+          "transition": "animated",
+          "arrows": true,
+          "stamps": true,
+          "icons": true,
+          "clicks": true
+        }
+      }
+    },
+    {
+      "id": "midnight-glass",
+      "name": "Ночное стекло",
+      "tagline": "Тёмный SaaS · матовые карточки и свечение",
+      "template": "tactile",
+      "default_theme": "purple",
+      "design_patch": {
+        "style_preset": "midnight-glass",
+        "visual_style_preset": "glass",
+        "default_template": "tactile",
+        "backgrounds": {
+          "paper": {
+            "bg": "#F4F6FB",
+            "bg2": "#E8ECF5",
+            "dot_color": "rgba(15,23,42,0.04)",
+            "ink": "#0F172A",
+            "ink2": "#334155",
+            "mute": "#64748B",
+            "faint": "#CBD5E1",
+            "line": "#E2E8F0",
+            "card": "#FFFFFF",
+            "stamp_tone": "accent"
+          },
+          "dark": {
+            "bg": "#060711",
+            "dot_color": "rgba(148,163,184,0.075)",
+            "ink": "#F8FAFC",
+            "highlight": "#E2E8F0",
+            "highlight_dim": "#64748B",
+            "mute": "#94A3B8",
+            "card": "rgba(255,255,255,0.07)",
+            "stamp_tone": "white"
+          },
+          "alert": {
+            "bg": "#1A1446",
+            "dot_color": "rgba(255,255,255,0.06)",
+            "ink": "#FFFFFF",
+            "highlight": "#FFFFFF",
+            "mute": "#CBD5E1",
+            "stamp_tone": "white"
+          }
+        },
+        "background_style": {
+          "pattern": "grid",
+          "pattern_size": 44,
+          "grain_opacity": 0.15,
+          "vignette_opacity": 0.22,
+          "outro_glow_opacity": 0.18,
+          "white_glow_color": "#FFFFFF",
+          "white_glow_center": "50% 40%",
+          "white_glow_radius": "72%",
+          "dark_white_glow_opacity": 0.22,
+          "alert_white_glow_opacity": 0.22
+        },
+        "typography": {
+          "sans": "Manrope",
+          "serif_italic": "Bitter",
+          "display": "Manrope",
+          "mono": "JetBrains Mono",
+          "handwriting": "Caveat"
+        },
+        "card_defaults": {
+          "radius": 22,
+          "sticker_card_radius": 22,
+          "badge_radius": 999,
+          "badge_style": "soft_tint",
+          "card_surface": "glass",
+          "border_width": 2,
+          "border_color": "rgba(255,255,255,0.18)",
+          "shadow_style": "glow",
+          "halftone_offset": 0
+        },
+        "caption_style": {
+          "font_size": 54,
+          "keyword_style": "highlight_pill",
+          "keyword_font": "Manrope",
+          "dark_keyword_color": "#FFFFFF"
+        },
+        "animation_preferences": {
+          "backgrounds": ["dark", "red"],
+          "transition": "animated",
+          "arrows": true,
+          "stamps": false,
+          "icons": true,
+          "clicks": true
+        }
+      }
+    },
+    {
+      "id": "warm-editorial",
+      "name": "Тёплый журнал",
+      "tagline": "Кремовая бумага · мягкие скругления и шрифт с засечками",
+      "template": "tactile",
+      "default_theme": "orange",
+      "design_patch": {
+        "style_preset": "warm-editorial",
+        "visual_style_preset": "editorial",
+        "default_template": "tactile",
+        "backgrounds": {
+          "paper": {
+            "bg": "#FFF6EC",
+            "bg2": "#F6E7D6",
+            "dot_color": "rgba(58,38,18,0.055)",
+            "ink": "#1A1612",
+            "ink2": "#3B332B",
+            "mute": "#8C7D6D",
+            "faint": "#D9C8B4",
+            "line": "#E5D5C3",
+            "card": "#FFFFFF",
+            "stamp_tone": "accent"
+          },
+          "dark": {
+            "bg": "#181411",
+            "dot_color": "rgba(255,244,230,0.06)",
+            "ink": "#FFF7EE",
+            "highlight": "#FFE082",
+            "highlight_dim": "#9E8440",
+            "mute": "#C2B5A6",
+            "card": "#241E1A",
+            "stamp_tone": "yellow"
+          },
+          "alert": {
+            "bg": "#C84B31",
+            "dot_color": "rgba(0,0,0,0.08)",
+            "ink": "#FFFFFF",
+            "highlight": "#FFF6EC",
+            "mute": "#FFE9DF",
+            "stamp_tone": "white"
+          }
+        },
+        "background_style": {
+          "pattern": "dots",
+          "pattern_size": 32,
+          "grain_opacity": 0.35,
+          "vignette_opacity": 0.1,
+          "outro_glow_opacity": 0.1,
+          "white_glow_color": "#FFF6EC",
+          "white_glow_center": "50% 44%",
+          "white_glow_radius": "68%",
+          "dark_white_glow_opacity": 0.14,
+          "alert_white_glow_opacity": 0.15
+        },
+        "typography": {
+          "sans": "Manrope",
+          "serif_italic": "Bitter",
+          "display": "Bitter",
+          "mono": "JetBrains Mono",
+          "handwriting": "Caveat"
+        },
+        "card_defaults": {
+          "radius": 36,
+          "sticker_card_radius": 36,
+          "badge_radius": 999,
+          "badge_style": "soft_tint",
+          "card_surface": "solid",
+          "border_width": 2,
+          "border_color": "#E5D5C3",
+          "shadow_style": "soft",
+          "halftone_offset": 0
+        },
+        "caption_style": {
+          "font_size": 56,
+          "keyword_style": "italic_accent",
+          "keyword_font": "Bitter",
+          "dark_keyword_color": "#FFE082"
+        },
+        "animation_preferences": {
+          "backgrounds": ["paper", "dark"],
+          "transition": "animated",
+          "arrows": true,
+          "stamps": false,
+          "icons": true,
+          "clicks": true
+        }
+      }
+    },
+    {
+      "id": "cyber-terminal",
+      "name": "Терминал и код",
+      "tagline": "Чёткие углы · моноширинный шрифт и контурные иконки",
+      "template": "tactile",
+      "default_theme": "cyan",
+      "design_patch": {
+        "style_preset": "cyber-terminal",
+        "visual_style_preset": "terminal",
+        "default_template": "tactile",
+        "backgrounds": {
+          "paper": {
+            "bg": "#F1F4F8",
+            "bg2": "#E3E8F0",
+            "dot_color": "rgba(15,23,42,0.05)",
+            "ink": "#0D1117",
+            "ink2": "#1F2937",
+            "mute": "#6B7280",
+            "faint": "#CBD5E1",
+            "line": "#D1D9E6",
+            "card": "#FFFFFF",
+            "stamp_tone": "accent"
+          },
+          "dark": {
+            "bg": "#0A0D12",
+            "dot_color": "rgba(148,163,184,0.075)",
+            "ink": "#F0F6FC",
+            "highlight": "#00C8FF",
+            "highlight_dim": "#0369A1",
+            "mute": "#8B949E",
+            "card": "#131922",
+            "stamp_tone": "yellow"
+          },
+          "alert": {
+            "bg": "#0F172A",
+            "dot_color": "rgba(255,255,255,0.06)",
+            "ink": "#FFFFFF",
+            "highlight": "#00C8FF",
+            "mute": "#94A3B8",
+            "stamp_tone": "white"
+          }
+        },
+        "background_style": {
+          "pattern": "grid",
+          "pattern_size": 28,
+          "grain_opacity": 0.12,
+          "vignette_opacity": 0.16,
+          "outro_glow_opacity": 0.12,
+          "white_glow_color": "#FFFFFF",
+          "white_glow_center": "50% 42%",
+          "white_glow_radius": "66%",
+          "dark_white_glow_opacity": 0.14,
+          "alert_white_glow_opacity": 0.18
+        },
+        "typography": {
+          "sans": "Manrope",
+          "serif_italic": "JetBrains Mono",
+          "display": "JetBrains Mono",
+          "mono": "JetBrains Mono",
+          "handwriting": "Caveat"
+        },
+        "card_defaults": {
+          "radius": 8,
+          "sticker_card_radius": 8,
+          "badge_radius": 6,
+          "badge_style": "outline",
+          "card_surface": "solid",
+          "border_width": 2,
+          "border_color": "#2D3648",
+          "shadow_style": "none",
+          "halftone_offset": 0
+        },
+        "caption_style": {
+          "font_size": 52,
+          "keyword_style": "outline_box",
+          "keyword_font": "JetBrains Mono",
+          "dark_keyword_color": "#00C8FF"
+        },
+        "animation_preferences": {
+          "backgrounds": ["dark", "paper"],
+          "transition": "cut",
+          "arrows": true,
+          "stamps": false,
+          "icons": true,
+          "clicks": true
+        }
+      }
+    },
+    {
+      "id": "neo-brutal",
+      "name": "Нео-плакат",
+      "tagline": "Жирный контур · жёсткая тень и высокий контраст",
+      "template": "tactile",
+      "default_theme": "green",
+      "design_patch": {
+        "style_preset": "neo-brutal",
+        "visual_style_preset": "brutal",
+        "default_template": "tactile",
+        "backgrounds": {
+          "paper": {
+            "bg": "#F4F6EE",
+            "bg2": "#E5EAD9",
+            "dot_color": "rgba(16,20,16,0.06)",
+            "ink": "#101410",
+            "ink2": "#242B24",
+            "mute": "#6E766E",
+            "faint": "#C4CCB9",
+            "line": "#D2DAC6",
+            "card": "#FFFFFF",
+            "stamp_tone": "accent"
+          },
+          "dark": {
+            "bg": "#0F1510",
+            "dot_color": "rgba(255,255,255,0.07)",
+            "ink": "#FFFFFF",
+            "highlight": "#D8F828",
+            "highlight_dim": "#6B7C14",
+            "mute": "#A8B5A8",
+            "card": "#19221A",
+            "stamp_tone": "yellow"
+          },
+          "alert": {
+            "bg": "#143018",
+            "dot_color": "rgba(255,255,255,0.07)",
+            "ink": "#FFFFFF",
+            "highlight": "#D8F828",
+            "mute": "#D1E2D3",
+            "stamp_tone": "yellow"
+          }
+        },
+        "background_style": {
+          "pattern": "diagonal",
+          "pattern_size": 40,
+          "grain_opacity": 0.2,
+          "vignette_opacity": 0.1,
+          "outro_glow_opacity": 0.1,
+          "white_glow_color": "#FFFFFF",
+          "white_glow_center": "50% 44%",
+          "white_glow_radius": "68%",
+          "dark_white_glow_opacity": 0.14,
+          "alert_white_glow_opacity": 0.16
+        },
+        "typography": {
+          "sans": "Manrope",
+          "serif_italic": "Bitter",
+          "display": "Bitter",
+          "mono": "JetBrains Mono",
+          "handwriting": "Caveat"
+        },
+        "card_defaults": {
+          "radius": 22,
+          "sticker_card_radius": 22,
+          "badge_radius": 14,
+          "badge_style": "bordered",
+          "card_surface": "solid",
+          "border_width": 4,
+          "border_color": "#111111",
+          "shadow_style": "hard",
+          "halftone_offset": 14
+        },
+        "caption_style": {
+          "font_size": 58,
+          "keyword_style": "highlight_pill",
+          "keyword_font": "Bitter",
+          "dark_keyword_color": "#D8F828"
+        },
+        "animation_preferences": {
+          "backgrounds": ["paper", "dark", "red"],
+          "transition": "animated",
+          "arrows": true,
+          "stamps": true,
+          "icons": true,
+          "clicks": true
+        }
+      }
+    },
+    {
+      "id": "explainer-rail",
+      "name": "Линейный разбор",
+      "tagline": "Шаблон Explainer Rail · боковая рельса и чистые шаги",
+      "template": "explainer",
+      "default_theme": "blue",
+      "design_patch": {
+        "style_preset": "explainer-rail",
+        "visual_style_preset": "explainer",
+        "default_template": "explainer",
+        "backgrounds": {
+          "paper": {
+            "bg": "#F6F7FB",
+            "bg2": "#E9ECF5",
+            "dot_color": "rgba(17,19,26,0.055)",
+            "ink": "#11131A",
+            "ink2": "#2A2F3D",
+            "mute": "#788095",
+            "faint": "#C8CEDD",
+            "line": "#D8DEE9",
+            "card": "#FFFFFF",
+            "stamp_tone": "accent"
+          },
+          "dark": {
+            "bg": "#0D1117",
+            "dot_color": "rgba(255,255,255,0.06)",
+            "ink": "#F8FAFC",
+            "highlight": "#60A5FA",
+            "highlight_dim": "#1D4ED8",
+            "mute": "#94A3B8",
+            "card": "#161B26",
+            "stamp_tone": "yellow"
+          },
+          "alert": {
+            "bg": "#1E40AF",
+            "dot_color": "rgba(255,255,255,0.08)",
+            "ink": "#FFFFFF",
+            "highlight": "#FFFFFF",
+            "mute": "#DBEAFE",
+            "stamp_tone": "white"
+          }
+        },
+        "background_style": {
+          "pattern": "dots",
+          "pattern_size": 36,
+          "grain_opacity": 0.15,
+          "vignette_opacity": 0.1,
+          "outro_glow_opacity": 0.12,
+          "white_glow_color": "#FFFFFF",
+          "white_glow_center": "50% 44%",
+          "white_glow_radius": "68%",
+          "dark_white_glow_opacity": 0.16,
+          "alert_white_glow_opacity": 0.18
+        },
+        "typography": {
+          "sans": "Manrope",
+          "serif_italic": "Bitter",
+          "display": "Bebas Neue Cyrillic",
+          "mono": "JetBrains Mono",
+          "handwriting": "Caveat"
+        },
+        "card_defaults": {
+          "radius": 22,
+          "sticker_card_radius": 22,
+          "badge_radius": 999,
+          "badge_style": "soft_tint",
+          "card_surface": "solid",
+          "border_width": 2,
+          "border_color": "#D5DBE6",
+          "shadow_style": "soft",
+          "halftone_offset": 0
+        },
+        "caption_style": {
+          "font_size": 54,
+          "keyword_style": "italic_accent",
+          "keyword_font": "Bitter",
+          "dark_keyword_color": "#60A5FA"
+        },
+        "animation_preferences": {
+          "backgrounds": ["paper", "dark", "red"],
+          "transition": "animated",
+          "arrows": true,
+          "stamps": false,
+          "icons": true,
+          "clicks": true
+        }
+      }
+    }
+  ]
+}

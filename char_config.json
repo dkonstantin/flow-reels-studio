@@ -1,0 +1,52 @@
+{
+  "audio": "voice.wav",
+  "out": "out/character.mov",
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "background": "transparent",
+  "poses": {
+    "1": {
+      "image": "char/pose1.png",
+      "scale": 1.0,
+      "lips": [[505, 549], [650, 534]],
+      "curve": [534.9, -0.1073, 0.00169]
+    },
+    "2": {
+      "image": "char/pose2.png",
+      "scale": 1.08,
+      "lips": [[640, 520], [785, 505]],
+      "curve": [504.4, -0.0909, 0.00201]
+    },
+    "3": {
+      "image": "char/pose3.png",
+      "scale": 0.94,
+      "lips": [[615, 538], [760, 518]],
+      "curve": [521.89, -0.1754, 0.00212]
+    },
+    "4": {
+      "image": "char/pose4.png",
+      "scale": 1.05,
+      "lips": [[596, 550], [748, 522]],
+      "curve": [530.5, -0.175, 0.0011]
+    }
+  },
+  "schedule": [
+    [0.0, "1"],
+    [4.8, "2"],
+    [13.3, "3"],
+    [23.0, "2"],
+    [32.3, "4"]
+  ],
+  "character": {
+    "scale": 0.46,
+    "anchor": "bottom-right",
+    "offset": [40, 20]
+  },
+  "hmax_ratio": 0.186,
+  "levels": 9,
+  "threshold": 0.12,
+  "gate_db": -40,
+  "bob": true,
+  "pop": true
+}
