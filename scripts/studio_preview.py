@@ -213,15 +213,22 @@ def details(slug, build):
 
     meta = build.parent.parent / "meta.json"
     meta_status = ""
+    voice_mode = "text"
+    speaker_video = None
     try:
         if meta.is_file():
             meta_data = json.loads(meta.read_text())
             title = meta_data.get("title")
             meta_status = str(meta_data.get("status", "")).strip()
+            voice_mode = str(meta_data.get("voice_mode") or "text").strip().lower() or "text"
+            if isinstance(meta_data.get("speaker_video"), dict) and meta_data["speaker_video"].get("enabled"):
+                speaker_video = meta_data["speaker_video"]
         else:
             title = None
     except (ValueError, OSError):
         title = None
+    if speaker_video is None and isinstance(data.get("speaker_video"), dict) and data["speaker_video"].get("enabled"):
+        speaker_video = data["speaker_video"]
 
     has_voice = (build / "voice.wav").is_file() or (build.parent / "voice.wav").is_file()
 
@@ -264,6 +271,8 @@ def details(slug, build):
     return dict(slug=slug, title=title or data.get("title") or slug, format="explainer" if rail else "tactile",
                 ready=ready, issue=issue, captions=captions, canRender=ready and has_voice and not missing and not issue, status=status, missing=missing, prompts=prompts,
                 approved=approved, manualGifs=manual_gifs,
+                voiceMode=voice_mode,
+                speakerVideo=speaker_video,
                 gifProgress={"done": len(names) - len(missing), "total": len(names)},
                 results=[kind for kind, file in review_files(slug, build).items() if file.is_file()])
 
@@ -291,6 +300,9 @@ def prepare(slug, build):
     gifs = media / "gifs"
     if gifs.is_dir():
         inputs.extend(gifs.rglob("*.png"))
+    vids = build.parent / "videos"
+    if vids.is_dir():
+        inputs.extend(vids.glob("*.mp4"))
     signature = tuple((p.name, p.stat().st_mtime_ns) for p in inputs if p.exists())
     policy = resolve_release_platforms(build)
     with LOCK:
@@ -308,8 +320,8 @@ def prepare(slug, build):
                 if item.name.startswith("audio_mix") and item.suffix == ".wav":
                     continue
                 dst = stage_media / item.name
-                if item.is_dir() and item.name in {"gifs", "character", "ai_icon"}:
-                    if item.name == "gifs":
+                if item.is_dir() and item.name in {"gifs", "character", "ai_icon", "videos"}:
+                    if item.name in {"gifs", "videos"}:
                         dst.mkdir(parents=True, exist_ok=True)
                         for sub in item.iterdir():
                             (dst / sub.name).symlink_to(sub, target_is_directory=sub.is_dir())
@@ -355,6 +367,8 @@ def prepare(slug, build):
             prep_cmd = [sys.executable, ROOT_DIR / "scripts" / script, stage]
             if not (policy["primary_platform"] == "other" or policy["has_other"]):
                 prep_cmd.append("--instagram-preview")
+            if not rail:
+                prep_cmd.append("--skip-speaker-crop")
             subprocess.run(prep_cmd, check=True)
             if rail:
                 subprocess.run(["node", EDITOR / "bundle_player.cjs", stage, RAIL], check=True)
@@ -534,8 +548,21 @@ def review_map(build, revision, platform=None):
     plat = platform or resolve_release_platforms(build)["primary_platform"]
     if plat == "other":
         screens, captions = _append_other_outro_to_map(build, screens, captions, style, fps)
+    meta_sv = None
+    for cand in (build.parent.parent / "meta.json", build.parent / "meta.json", build / "meta.json"):
+        if cand.is_file():
+            try:
+                m_data = json.loads(cand.read_text(encoding="utf-8"))
+                if isinstance(m_data.get("speaker_video"), dict) and m_data["speaker_video"].get("enabled"):
+                    meta_sv = m_data["speaker_video"]
+                break
+            except Exception:
+                pass
+    if meta_sv is None and isinstance(plan.get("speaker_video"), dict) and plan["speaker_video"].get("enabled"):
+        meta_sv = plan["speaker_video"]
     return {"revision": revision, "title": plan.get("title"), "fps": fps, "screens": screens,
             "captions": captions, "format": "explainer" if (build / "src/Reel.tsx").exists() else "tactile",
+            "speakerVideo": meta_sv,
             "grids": style.get("bento_grids", {}),
             "tactileLayout": {"left": safe.get("left_margin", 90),
                               "right": safe.get("right_ui_margin", 105),

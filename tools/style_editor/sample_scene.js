@@ -66,7 +66,6 @@ window.SCENE_PLAN = {
       end: 360,
       bg: 'paper',
       cta_platform_outro: true,
-      card_y: 955,
       lettering: { text: 'Проверим\nфинальный экран', at: 12, arrow: 'none' },
     },
   ],

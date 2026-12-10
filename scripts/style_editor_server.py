@@ -275,6 +275,7 @@ def production_row(slug, build, mode):
                 activity=activity, gifMode=mode, hasKieKey=bool(studio_client.env_value("KIE_API_KEY")),
                 media=results, liveRevision=live_revision,
                 hasPendingCardEdits=bool(ui_card_edit_only),
+                speakerVideoUrl=(f"/result/speaker-video/{slug}" if info.get("speakerVideo") else None),
                 canStartGifs=mode == "kie" and step["step"] == "gifs" and
                 bool(set(info["missing"]) - set(info["manualGifs"])),
                 readySignals={
@@ -776,6 +777,44 @@ def patch_plan_cards(slug: str, build: Path, edits: list[dict]) -> dict:
     except OSError:
         pass
     return {"ok": True, "updated": updated, "revertedToClean": reverted_to_clean, "revision": studio_preview.review_version(build)}
+
+
+def update_speaker_video_crop(slug: str, build: Path, payload: dict) -> dict:
+    """Обновляет параметры кадрирования реального видео спикера (zoom, pos_x, pos_y) в meta.json и scene-plan.json."""
+    if not isinstance(payload, dict):
+        raise ValueError("Некорректные параметры кадрирования")
+    z = round(max(1.0, min(3.0, float(payload.get("zoom", 1.0) or 1.0))), 3)
+    px = round(max(0.0, min(100.0, float(50.0 if payload.get("pos_x") is None else payload.get("pos_x")))), 2)
+    py = round(max(0.0, min(100.0, float(22.0 if payload.get("pos_y") is None else payload.get("pos_y")))), 2)
+
+    meta_file = next((p for p in (build.parent.parent / "meta.json", build.parent / "meta.json", build / "meta.json") if p.is_file()), None)
+    sv_obj = None
+    if meta_file:
+        meta_data = json.loads(meta_file.read_text(encoding="utf-8"))
+        if isinstance(meta_data.get("speaker_video"), dict) and meta_data["speaker_video"].get("enabled"):
+            sv_obj = {**meta_data["speaker_video"], "zoom": z, "pos_x": px, "pos_y": py}
+            meta_data["speaker_video"] = sv_obj
+            sync_design_system.atomic_write(meta_file, json.dumps(meta_data, ensure_ascii=False, indent=2) + "\n")
+
+    plan_file = studio_preview.plan_path(build)
+    if plan_file.is_file():
+        plan = json.loads(plan_file.read_text(encoding="utf-8"))
+        base_sv = sv_obj or (plan.get("speaker_video") if isinstance(plan.get("speaker_video"), dict) else {"enabled": True})
+        sv_obj = {**base_sv, "enabled": True, "zoom": z, "pos_x": px, "pos_y": py}
+        plan["speaker_video"] = sv_obj
+        serialized = json.dumps(plan, ensure_ascii=False, indent=2) + "\n"
+        sync_design_system.atomic_write(plan_file, serialized)
+        build_plan = build / "scene-plan.json"
+        if build_plan.resolve() != plan_file.resolve():
+            sync_design_system.atomic_write(build_plan, serialized)
+
+    if not sv_obj:
+        raise ValueError("В этом выпуске не подключено реальное видео спикера")
+    try:
+        (build / "review-map.json").unlink(missing_ok=True)
+    except OSError:
+        pass
+    return {"ok": True, "speakerVideo": sv_obj, "revision": studio_preview.review_version(build)}
 
 
 def _extract_prompt_from_markdown(md_path: Path) -> str:
@@ -1401,6 +1440,15 @@ class StyleStudioHandler(BaseHTTPRequestHandler):
                     else:
                         self.send_error(HTTPStatus.NOT_FOUND, "Материалы для архива ещё не готовы")
                     return
+                if parts[0] == "result" and parts[1] == "speaker-video":
+                    from video_assets import resolve_speaker_video_cfg
+                    sv = resolve_speaker_video_cfg(build)
+                    vid_p = Path(sv["main_path"]) if (sv and sv.get("main_path")) else None
+                    if vid_p and vid_p.is_file():
+                        self.serve_file(vid_p)
+                    else:
+                        self.send_error(HTTPStatus.NOT_FOUND)
+                    return
                 if parts[0] == "result" and parts[1] in {"voice-main", "voice-instagram", "voice-other"}:
                     track = next((path for kind, _, path in studio_workflow.voice_review_tracks(build)
                                   if kind == parts[1] and path.is_file()), None)
@@ -1447,6 +1495,12 @@ class StyleStudioHandler(BaseHTTPRequestHandler):
                         platforms["instagram"] = False
                     has_video = bool(rf[primary].is_file() or platforms["instagram"] or platforms["other"] or platforms["clean"])
                     data = studio_preview.review_data(slug, build)
+                    info_meta = studio_preview.details(slug, build)
+                    data["voiceMode"] = info_meta.get("voiceMode", "text")
+                    if info_meta.get("speakerVideo") and not data.get("speakerVideo"):
+                        data["speakerVideo"] = info_meta["speakerVideo"]
+                    if data.get("speakerVideo"):
+                        data["speakerVideoUrl"] = f"/result/speaker-video/{slug}"
                     data["hasVideo"] = has_video
                     data["slug"] = slug
                     data["step"] = wf.get("step", "voice")
@@ -1579,7 +1633,7 @@ class StyleStudioHandler(BaseHTTPRequestHandler):
                 "/api/music-tracks": 33,
                 "/api/wizard/save": 78,
                 "/api/intake": 8,
-                "/api/intake/wizard": 100,
+                "/api/intake/wizard": 540,
             }.get(path, 1)) * 1024 * 1024
             if not 0 < length <= limit:
                 raise ValueError("Недопустимый размер запроса")
@@ -1589,11 +1643,14 @@ class StyleStudioHandler(BaseHTTPRequestHandler):
             files: dict[str, bytes] = {}
             filenames: dict[str, str] = {}
             if is_wizard_multipart:
-                audio_fields = {"mainAudio", "igCtaAudio", "otherCtaAudio", "ytCtaAudio", "ttCtaAudio", "musicAudio"}
+                media_fields = {
+                    "mainAudio", "igCtaAudio", "otherCtaAudio", "ytCtaAudio", "ttCtaAudio", "musicAudio",
+                    "mainVideo", "igCtaVideo", "otherCtaVideo",
+                }
                 payload, files, filenames = parse_multipart_form(
                     self.headers.get("Content-Type", ""),
                     raw_body,
-                    file_fields=audio_fields,
+                    file_fields=media_fields,
                     require_meta=True,
                 )
             elif is_music_multipart:
@@ -1649,10 +1706,24 @@ class StyleStudioHandler(BaseHTTPRequestHandler):
                 return
             if len(parts) == 3 and parts[:2] == ["api", "frame"]:
                 frame_ds = payload
-                if parts[2] == "template" and isinstance(payload, dict) and payload.get("presetId"):
+                if parts[2] == "template" and isinstance(payload, dict) and (payload.get("presetId") or "palettes" not in payload or "backgrounds" not in payload):
                     base_ds = json.loads(DESIGN_PATH.read_text(encoding="utf-8"))
-                    frame_ds = studio_wizard.apply_preset_and_overrides(base_ds, payload)
-                    for passthrough in ("preview_background", "preview_template", "preview_character_url", "character_defaults", "brand", "cta"):
+                    frame_ds = (
+                        studio_wizard.apply_preset_and_overrides(base_ds, payload)
+                        if payload.get("presetId")
+                        else {**base_ds, **payload}
+                    )
+                    for passthrough in (
+                        "preview_background",
+                        "preview_template",
+                        "preview_character_url",
+                        "preview_speaker_video",
+                        "default_speaker_mode",
+                        "speaker_video_defaults",
+                        "character_defaults",
+                        "brand",
+                        "cta",
+                    ):
                         if passthrough in payload:
                             if isinstance(payload[passthrough], dict) and isinstance(frame_ds.get(passthrough), dict):
                                 frame_ds[passthrough] = {**frame_ds[passthrough], **payload[passthrough]}
@@ -1740,7 +1811,7 @@ class StyleStudioHandler(BaseHTTPRequestHandler):
                     elif path == "/api/intake":
                         reply = {"items": studio_workflow.intake(payload["items"], payload["format"])}
                     elif path == "/api/intake/wizard":
-                        reply = studio_wizard.wizard_intake(payload, files=files)
+                        reply = studio_wizard.wizard_intake(payload, files=files, filenames=filenames)
                     elif path == "/api/wizard/save":
                         reply = studio_wizard.save_wizard(payload, builds.values())
                     else:
@@ -1871,6 +1942,20 @@ class StyleStudioHandler(BaseHTTPRequestHandler):
                 with SAVE_LOCK:
                     edits = payload.get("edits") if isinstance(payload.get("edits"), list) else [payload]
                     res = patch_plan_cards(slug, build, edits)
+                    if payload.get("render") is True:
+                        cur_job = JOBS.get(slug, {})
+                        if cur_job.get("status") in {"queued", "running"} and cur_job.get("action") == "quick_render":
+                            res["alreadyQueued"] = True
+                            res["job"] = cur_job
+                        else:
+                            queue_stage([slug], builds, "quick_render")
+                            res["queued"] = "quick_render"
+                            res["job"] = JOBS[slug]
+                    self.send_json(res)
+                return
+            if build and parts[:2] == ["api", "speaker-video"]:
+                with SAVE_LOCK:
+                    res = update_speaker_video_crop(slug, build, payload)
                     if payload.get("render") is True:
                         cur_job = JOBS.get(slug, {})
                         if cur_job.get("status") in {"queued", "running"} and cur_job.get("action") == "quick_render":

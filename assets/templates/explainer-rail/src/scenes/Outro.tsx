@@ -205,6 +205,7 @@ export const Outro: React.FC<OutroProps> = ({ platform = "instagram" }) => {
   const rippleP = clicked ? prog(t, clickAt, clickAt + 0.45) : 0;
 
   const previewImg = (tl as any).preview_image || (ch as any)?.preview_image;
+  const hasSpeaker = SURFACE.characterEnabled || Boolean((tl as any).speaker_video?.enabled || SURFACE.previewSpeakerVideo?.enabled);
 
   const [doneLine1, doneLine2] = isIg
     ? (igUsesComments
@@ -353,7 +354,7 @@ export const Outro: React.FC<OutroProps> = ({ platform = "instagram" }) => {
           position: "absolute",
           left: 0,
           right: 0,
-          top: previewImg ? (SURFACE.characterEnabled ? 236 : 380) : (SURFACE.characterEnabled ? 280 : 478),
+          top: previewImg ? (hasSpeaker ? 236 : 380) : (hasSpeaker ? 280 : 478),
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
@@ -366,7 +367,7 @@ export const Outro: React.FC<OutroProps> = ({ platform = "instagram" }) => {
         {useLinkInputOutro && (
           <>
             {/* Avatar inside dashed accent ring */}
-            {SURFACE.characterEnabled && (
+            {hasSpeaker && (
               <div style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center" }}>
                 <div
                   style={{
@@ -376,7 +377,7 @@ export const Outro: React.FC<OutroProps> = ({ platform = "instagram" }) => {
                     border: `3px dashed ${avatarRingColor}`,
                   }}
                 >
-                  <Avatar size={previewImg ? 124 : 156} talking zoomFace />
+                  <Avatar size={previewImg ? 124 : 156} talking zoomFace platform={platform} />
                 </div>
               </div>
             )}

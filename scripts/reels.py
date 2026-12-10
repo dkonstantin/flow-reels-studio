@@ -314,6 +314,29 @@ def ensure_words_json(slug_or_proj: str | Path, force: bool = False) -> Path | N
             inspect_py = ROOT_DIR / "scripts" / "inspect_voice.py"
             subprocess.run([py, str(inspect_py), str(voice)], check=True)
 
+    # Если пользователь загрузил реальное видео/готовое аудио без ручного сценария — заполняем script.txt из Whisper ASR
+    if words_out.exists():
+        has_script = any(
+            d is not None and (d / "script.txt").is_file() and bool((d / "script.txt").read_text(encoding="utf-8").strip())
+            for d in (proj, assets_dir)
+        )
+        if not has_script:
+            try:
+                wdata = json.loads(words_out.read_text(encoding="utf-8"))
+                toks = [
+                    str(w.get("word") or w.get("text") or "").strip()
+                    for w in (wdata.get("asr_words") or wdata.get("words") or [])
+                    if isinstance(w, dict) and str(w.get("word") or w.get("text") or "").strip()
+                ]
+                if toks:
+                    transcript = " ".join(toks) + "\n"
+                    (proj / "script.txt").write_text(transcript, encoding="utf-8")
+                    if assets_dir and assets_dir != proj:
+                        (assets_dir / "script.txt").write_text(transcript, encoding="utf-8")
+                    print("[ASR] Расшифровка речи из аудио сохранена в script.txt.")
+            except Exception:
+                pass
+
     return words_out if words_out.exists() else None
 
 
@@ -836,8 +859,8 @@ def _synthesize_platform_ctas(
     if not explicit_request:
         cta_state = detect_cta_state(proj, assets_dir)
         has_plan_outro = _plan_has_cta(proj, assets_dir)
-        if cta_state["voice_mode"] == "audio":
-            print("[INFO] Режим готового аудио без озвучки CTA для other — пропускаем TTS-синтез призыва.")
+        if cta_state["voice_mode"] in ("audio", "video"):
+            print("[INFO] Режим готового аудио/видео без озвучки CTA для other — пропускаем TTS-синтез призыва.")
             return
         if not has_plan_outro and not cta_state["has_other_cta"] and not cta_state["has_ig_cta"]:
             print("[INFO] Озвучка и план без призыва к действию (CTA) — синтез voice_cta_other.wav пропущен.")
@@ -1378,6 +1401,89 @@ def import_reel_voice(
 
     cta_msg = " и CTA" if (ig_cta or other_src) else " (без CTA)"
     print(f"[OK] Готовая озвучка{cta_msg} импортирована для '{slug}'.")
+
+
+def import_reel_video(
+    name: str,
+    main_video: str,
+    ig_cta: str | None = None,
+    other_cta: str | None = None,
+    zoom: float = 1.0,
+    pos_x: float = 50.0,
+    pos_y: float = 22.0,
+):
+    """Импортирует реальное видео спикера (+ опциональные видео CTA), извлекает звук и снимает words.json."""
+    from video_assets import ingest_speaker_videos_for_reel
+    import studio_workflow
+
+    slug = Path(name).name
+    proj = resolve_proj_dir(slug)
+    assets_dir = resolve_assets_dir(slug)
+    if not proj.exists():
+        print(f"[ERR] Проект '{slug}' не найден.")
+        sys.exit(1)
+
+    main_p = Path(main_video).expanduser().resolve()
+    if not main_p.is_file():
+        print(f"[ERR] Основной видеофайл не найден: {main_p}")
+        sys.exit(1)
+    ig_p = Path(ig_cta).expanduser().resolve() if ig_cta else None
+    if ig_p is not None and not ig_p.is_file():
+        print(f"[ERR] Видео Instagram CTA не найдено: {ig_p}")
+        sys.exit(1)
+    other_p = Path(other_cta).expanduser().resolve() if other_cta else None
+    if other_p is not None and not other_p.is_file():
+        print(f"[ERR] Видео Other CTA не найдено: {other_p}")
+        sys.exit(1)
+
+    res = ingest_speaker_videos_for_reel(
+        proj,
+        assets_dir,
+        main_p,
+        ig_path=ig_p,
+        other_path=other_p,
+        zoom=zoom,
+        pos_x=pos_x,
+        pos_y=pos_y,
+    )
+
+    inspect_reel_voice(slug, fast=False)
+
+    meta_file = (
+        assets_dir.parent / "meta.json"
+        if assets_dir
+        else ((proj.parent.parent / "meta.json") if (proj.name == "build" and proj.parent.name == "assets") else (proj / "meta.json"))
+    )
+    meta_data = {}
+    if meta_file.is_file():
+        try:
+            meta_data = json.loads(meta_file.read_text(encoding="utf-8"))
+        except Exception:
+            meta_data = {}
+    meta_data["voice_mode"] = "video"
+    cta_audio_meta = {
+        "instagram": bool(res["has_ig_cta"]),
+        "other": bool(res["has_other_cta"]),
+    }
+    if res["ig_start_sec"] is not None:
+        cta_audio_meta["instagram_start_sec"] = res["ig_start_sec"]
+    meta_data["cta_audio"] = cta_audio_meta
+    meta_data["speaker_video"] = res["speaker_video"]
+    meta_data["skin"] = ""
+    meta_file.parent.mkdir(parents=True, exist_ok=True)
+    meta_file.write_text(json.dumps(meta_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    char_cfg_p = proj / "char_config.json"
+    if char_cfg_p.is_file():
+        try:
+            char_cfg = json.loads(char_cfg_p.read_text(encoding="utf-8"))
+            char_cfg["enabled"] = False
+            char_cfg_p.write_text(json.dumps(char_cfg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        except Exception:
+            pass
+
+    studio_workflow.workflow(slug, proj, "voice")
+    print(f"[OK] Видео спикера импортировано для '{slug}' (аудио извлечено, кадрирование zoom={res['speaker_video']['zoom']}, pos_y={res['speaker_video']['pos_y']}%).")
 
 
 def init_notion(json_file: str, slug: str | None = None, no_char: bool = False):
@@ -2050,6 +2156,16 @@ def main():
     iv_p.add_argument("--tt", default=None, help="Путь к аудиофайлу CTA для TikTok и Ещё")
     iv_p.add_argument("--other", default=None, help="Общий аудиофайл CTA для YouTube, TikTok и Ещё")
 
+    # import-video
+    ivid_p = subparsers.add_parser("import-video", help="Импорт реального видео спикера (+ опциональные видео CTA) с извлечением аудио и кадрированием")
+    ivid_p.add_argument("name", help="Имя проекта")
+    ivid_p.add_argument("--main", required=True, help="Путь к основному видео спикера")
+    ivid_p.add_argument("--ig", default=None, help="Путь к видео CTA для Instagram")
+    ivid_p.add_argument("--other", default=None, help="Путь к видео CTA для YouTube Shorts / TikTok")
+    ivid_p.add_argument("--zoom", type=float, default=1.0, help="Масштаб кадрирования (1.0..3.0)")
+    ivid_p.add_argument("--pos-x", type=float, default=50.0, help="Горизонтальная позиция (0..100)")
+    ivid_p.add_argument("--pos-y", type=float, default=22.0, help="Вертикальная позиция (0..100)")
+
     # init-notion
     notion_p = subparsers.add_parser("init-notion", help="Создать выпуск по JSON-записи из Notion")
     notion_p.add_argument("json_file", help="JSON файл (или '-' для stdin)")
@@ -2415,6 +2531,18 @@ def main():
         from studio_activity import track
         with track(args.name, resolve_proj_dir(args.name), "inspect"):
             import_reel_voice(args.name, main_audio=args.main, ig_cta=args.ig, yt_cta=args.yt, tt_cta=args.tt, other_cta=args.other)
+    elif args.command == "import-video":
+        from studio_activity import track
+        with track(args.name, resolve_proj_dir(args.name), "inspect"):
+            import_reel_video(
+                args.name,
+                main_video=args.main,
+                ig_cta=args.ig,
+                other_cta=args.other,
+                zoom=args.zoom,
+                pos_x=args.pos_x,
+                pos_y=args.pos_y,
+            )
     elif args.command == "init-notion":
         init_notion(args.json_file, slug=args.slug, no_char=args.no_char)
     else:

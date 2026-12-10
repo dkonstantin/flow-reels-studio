@@ -185,6 +185,24 @@
                     </div>
                   </div>
                   <div class="acc-row">
+                    <span class="acc-row-label">Ведущий в кадре</span>
+                    <div class="pill-row" id="speakerPreviewModePills">
+                      <button type="button" class="choice-pill active" data-spmode="character">2D-персонаж</button>
+                      <button type="button" class="choice-pill" data-spmode="real_video">Реальное видео</button>
+                      <button type="button" class="choice-pill" data-spmode="none">Без ведущего</button>
+                    </div>
+                  </div>
+                  <div class="acc-row" id="speakerDefaultSampleRow" hidden>
+                    <span class="acc-row-label">Тест в шаблоне</span>
+                    <div class="pill-row align-center" style="gap:8px">
+                      <label class="choice-pill" style="cursor:pointer">
+                        <input type="file" id="speakerPreviewSampleInput" accept="image/*,video/*" hidden>
+                        <span id="speakerPreviewSampleLabel">Примерить фото/видео</span>
+                      </label>
+                      <button type="button" class="color-reset-btn" id="speakerPreviewSampleClear" hidden>Сбросить</button>
+                    </div>
+                  </div>
+                  <div class="acc-row">
                     <span class="acc-row-label">Смена сцен</span>
                     <div class="pill-row" id="transitionPills">
                       <button type="button" class="choice-pill" data-trans="animated">Плавный растр</button>

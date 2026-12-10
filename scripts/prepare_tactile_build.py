@@ -8,9 +8,14 @@ from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR / "scripts"))
-from prepare_character_sprites import build_envelope, build_sprites, SPRITES_DIR
 from index_gifs import detect_edge_bg_and_aspect
-from video_assets import extract_video_frames_tactile
+from video_assets import (
+    extract_video_frames_tactile,
+    prepare_other_speaker_source,
+    render_cropped_speaker_video,
+    resolve_speaker_video_cfg,
+    stage_video_link,
+)
 from icon_library import inject_card_icons
 from studio_appearance import apply as apply_appearance
 from sync_design_system import sync_build, style_for_build
@@ -74,7 +79,7 @@ def stage_cta_avatar(sprite_dir: Path, avatar_dir: Path) -> bool:
     return True
 
 
-def prepare_build(build_dir: Path, instagram_preview: bool = False) -> None:
+def prepare_build(build_dir: Path, instagram_preview: bool = False, skip_speaker_crop: bool = False) -> None:
     sync_tactile_core(build_dir)
     plan_file = build_dir / "scene-plan.json"
     if not plan_file.is_file():
@@ -84,6 +89,27 @@ def prepare_build(build_dir: Path, instagram_preview: bool = False) -> None:
     from scene_planner import hydrate_plan_captions
     raw_plan = hydrate_plan_captions(json.loads(plan_file.read_text(encoding="utf-8")), plan_file, build_dir)
     plan = apply_appearance(raw_plan, style)
+    fps = int(plan.get("fps", 30))
+    total_frames = int(plan.get("duration_frames") or max((int(s.get("end", 0)) for s in plan.get("screens", [])), default=300))
+    speaker_cfg = resolve_speaker_video_cfg(build_dir, plan)
+    has_speaker_video = bool(speaker_cfg and speaker_cfg.get("enabled"))
+    if has_speaker_video:
+        if speaker_cfg.get("main_path"):
+            stage_video_link(Path(speaker_cfg["main_path"]), build_dir / "assets" / "videos" / "speaker_main.mp4")
+        plan["speaker_video"] = {
+            "enabled": True,
+            "main_url": "assets/videos/speaker_main.mp4",
+            "zoom": speaker_cfg["zoom"],
+            "pos_x": speaker_cfg["pos_x"],
+            "pos_y": speaker_cfg["pos_y"],
+            "src_width": speaker_cfg.get("src_width"),
+            "src_height": speaker_cfg.get("src_height"),
+            "duration": speaker_cfg.get("duration"),
+        }
+        plan["character_schedule"] = []
+    else:
+        for stale in ("speaker_cropped_instagram.mp4", "speaker_cropped_other.mp4"):
+            (build_dir / "out" / stale).unlink(missing_ok=True)
     gifs_dir = build_dir / "assets" / "gifs"
     lib_index = {}
     idx_path = ROOT_DIR / "library" / "gifs" / "index.json"
@@ -138,9 +164,9 @@ def prepare_build(build_dir: Path, instagram_preview: bool = False) -> None:
         print(f"[WARN] Неизвестные иконки Lucide: {', '.join(missing_icons)}")
 
     char_cfg_path = build_dir / "char_config.json"
-    char_cfg = json.loads(char_cfg_path.read_text(encoding="utf-8")) if char_cfg_path.is_file() else {"enabled": False}
+    char_cfg = {"enabled": False, "schedule": []} if has_speaker_video else (json.loads(char_cfg_path.read_text(encoding="utf-8")) if char_cfg_path.is_file() else {"enabled": False})
     char_cfg.pop("studio_portrait", None)
-    if plan.get("character_schedule") and isinstance(char_cfg, dict):
+    if not has_speaker_video and plan.get("character_schedule") and isinstance(char_cfg, dict):
         char_cfg["schedule"] = plan["character_schedule"]
 
     mouth_env = None
@@ -148,9 +174,9 @@ def prepare_build(build_dir: Path, instagram_preview: bool = False) -> None:
     if not voice_wav.is_file():
         voice_wav = build_dir.parent / "voice.wav"
 
-    fps = int(plan.get("fps", 30))
-    char_allowed = style.get("character_defaults", {}).get("enabled", True) is not False
+    char_allowed = (not has_speaker_video) and (style.get("character_defaults", {}).get("enabled", True) is not False)
     if char_allowed and char_cfg.get("enabled", True) is not False and voice_wav.is_file():
+        from prepare_character_sprites import SPRITES_DIR, build_envelope, build_sprites
         outfit_name = plan.get("outfit") or (plan.get("character") or {}).get("outfit") or char_cfg.get("outfit", "turtleneck")
         outfit_dir = ROOT_DIR / "char" / "outfits" / str(outfit_name).lower()
 
@@ -228,6 +254,43 @@ def prepare_build(build_dir: Path, instagram_preview: bool = False) -> None:
             "outro_start_frame": int(pdata.get("outro_start_frame", 0) or 0),
         }
 
+    if speaker_cfg and speaker_cfg.get("main_path") and not skip_speaker_crop:
+        out_dir = build_dir / "out"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        main_src = Path(speaker_cfg["main_path"])
+        render_cropped_speaker_video(
+            main_src,
+            out_dir / "speaker_cropped_instagram.mp4",
+            box_w=1080,
+            box_h=500,
+            zoom=speaker_cfg["zoom"],
+            pos_x=speaker_cfg["pos_x"],
+            pos_y=speaker_cfg["pos_y"],
+            total_frames=total_frames,
+            fps=fps,
+            sig_file=out_dir / ".speaker_crop_ig.sig",
+        )
+        for p_key in ("other", "clean"):
+            if p_key not in plat_payloads:
+                continue
+            pdata = plat_payloads[p_key]
+            other_src = prepare_other_speaker_source(speaker_cfg, pdata, out_dir, fps=fps)
+            if other_src:
+                stage_video_link(other_src, build_dir / "assets" / "videos" / f"speaker_{p_key}.mp4")
+                js_platform_cta[p_key]["speaker_url"] = f"assets/videos/speaker_{p_key}.mp4"
+                render_cropped_speaker_video(
+                    other_src,
+                    out_dir / f"speaker_cropped_{p_key}.mp4",
+                    box_w=1080,
+                    box_h=500,
+                    zoom=speaker_cfg["zoom"],
+                    pos_x=speaker_cfg["pos_x"],
+                    pos_y=speaker_cfg["pos_y"],
+                    total_frames=int(pdata["duration_frames"]),
+                    fps=fps,
+                    sig_file=out_dir / f".speaker_crop_{p_key}.sig",
+                )
+
     out_js = build_dir / "src" / "scene_data.js"
     code = (
         "// AUTO-GENERATED BY prepare_tactile_build.py\n"
@@ -242,4 +305,8 @@ def prepare_build(build_dir: Path, instagram_preview: bool = False) -> None:
 
 if __name__ == "__main__":
     target = Path(sys.argv[1]) if len(sys.argv) > 1 else Path.cwd()
-    prepare_build(target.resolve(), instagram_preview="--instagram-preview" in sys.argv[2:])
+    prepare_build(
+        target.resolve(),
+        instagram_preview="--instagram-preview" in sys.argv[2:],
+        skip_speaker_crop="--skip-speaker-crop" in sys.argv[2:],
+    )

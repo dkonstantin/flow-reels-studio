@@ -324,10 +324,12 @@ const audit = await page.evaluate(() => {
     const capBox = document.querySelector('.cap');
     const hdrBox = document.querySelector('.hdr');
     const charBox = document.querySelector('.char-overlay');
+    const speakerBox = document.querySelector('.speaker-video-panel');
     const letteringBox = activeScene.querySelector('.lettering-box');
     const capRect = capBox && isElemVisible(capBox) ? capBox.getBoundingClientRect() : null;
     const hdrRect = hdrBox && isElemVisible(hdrBox) ? hdrBox.getBoundingClientRect() : null;
     const charRect = charBox && isElemVisible(charBox) ? charBox.getBoundingClientRect() : null;
+    const speakerRect = speakerBox && isElemVisible(speakerBox) ? speakerBox.getBoundingClientRect() : null;
     const letRect = letteringBox && isElemVisible(letteringBox) ? letteringBox.getBoundingClientRect() : null;
 
     if (hdrBox && isElemVisible(hdrBox)) {
@@ -429,6 +431,7 @@ const audit = await page.evaluate(() => {
       checkZone(hdrRect, 'HEADER');
       checkZone(capRect, 'CAPTIONS');
       checkZone(charRect, 'CHARACTER');
+      checkZone(speakerRect, 'SPEAKER_VIDEO');
 
       for (let j = i + 1; j < cards.length; j++) {
         if (cards[i].contains(cards[j]) || cards[j].contains(cards[i])) continue;

@@ -7,7 +7,10 @@
   "stylePreset": "tactile-signature",
   "visualStylePreset": "risograph",
   "defaultTemplate": "tactile",
+  "defaultSpeakerMode": "character",
   "previewCharacterUrl": "",
+  "previewSpeakerVideo": null,
+  "speakerVideoDefaults": {},
   "brand": {
     "name": "ПОТОК КОНТЕНТА",
     "handle": "@your.brand",

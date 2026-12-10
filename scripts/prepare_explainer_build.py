@@ -9,11 +9,15 @@ from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR / "scripts"))
-from prepare_character_sprites import build_envelope
 from audio_mixer import build_sfx_track, mix_audio
 from studio_production import music_for_build
 from index_gifs import detect_edge_bg_and_aspect
-from video_assets import prepare_video_for_explainer
+from video_assets import (
+    pad_video_for_explainer,
+    prepare_other_speaker_source,
+    prepare_video_for_explainer,
+    resolve_speaker_video_cfg,
+)
 from icon_library import inject_card_icons
 from studio_appearance import apply as apply_appearance
 from sync_design_system import sync_build, style_for_build
@@ -142,12 +146,38 @@ def prepare_explainer(build_dir: Path, instagram_preview: bool = False) -> None:
     if missing_icons:
         print(f"[WARN] Неизвестные иконки Lucide: {', '.join(missing_icons)}")
     from studio_client import calibrated_poses, copy_explainer_skin, copy_portrait
-    char_allowed = ds.get("character_defaults", {}).get("enabled", True) is not False
+    fps = int(plan.get("fps", 30))
+    screens = plan.get("screens", [])
+    total_frames = int(plan.get("duration_frames") or max((s.get("end", 0) for s in screens), default=300))
+    dur = round(total_frames / fps, 3)
+
+    speaker_cfg = resolve_speaker_video_cfg(build_dir, plan)
+    has_speaker_video = bool(speaker_cfg and speaker_cfg.get("enabled"))
+    char_allowed = (not has_speaker_video) and (ds.get("character_defaults", {}).get("enabled", True) is not False)
     if char_allowed:
         copy_portrait(ds, build_dir / "public")
         has_skin = copy_explainer_skin(ds, build_dir / "public")
     else:
         has_skin = False
+
+    speaker_tl = None
+    if has_speaker_video:
+        if speaker_cfg.get("main_path"):
+            pad_video_for_explainer(
+                Path(speaker_cfg["main_path"]),
+                build_dir / "public" / "videos" / "speaker_main.mp4",
+                total_frames,
+                fps=fps,
+            )
+        speaker_tl = {
+            "enabled": True,
+            "file": "videos/speaker_main.mp4",
+            "zoom": speaker_cfg["zoom"],
+            "pos_x": speaker_cfg["pos_x"],
+            "pos_y": speaker_cfg["pos_y"],
+            "src_width": speaker_cfg.get("src_width"),
+            "src_height": speaker_cfg.get("src_height"),
+        }
     lib_index = {}
     idx_path = ROOT_DIR / "library" / "gifs" / "index.json"
     if idx_path.is_file():
@@ -159,11 +189,6 @@ def prepare_explainer(build_dir: Path, instagram_preview: bool = False) -> None:
     if not words_path.is_file():
         words_path = build_dir.parent / "words.json"
     words_data = json.loads(words_path.read_text(encoding="utf-8")) if words_path.is_file() else {}
-
-    fps = int(plan.get("fps", 30))
-    screens = plan.get("screens", [])
-    total_frames = int(plan.get("duration_frames") or max((s.get("end", 0) for s in screens), default=300))
-    dur = round(total_frames / fps, 3)
 
     import shutil
     gifs_dir = build_dir / "public" / "gifs"
@@ -266,10 +291,15 @@ def prepare_explainer(build_dir: Path, instagram_preview: bool = False) -> None:
         "groups": groups,
         "words": flat_words,
         "platform_cta": {},
+        **({"speaker_video": speaker_tl} if speaker_tl else {}),
         "character_schedule": (
-            [[0.0, str((plan.get("character_schedule") or [[0.0, "1"]])[0][1] or "1")]]
-            if has_skin
-            else []
+            []
+            if has_speaker_video
+            else (
+                [[0.0, str((plan.get("character_schedule") or [[0.0, "1"]])[0][1] or "1")]]
+                if has_skin
+                else []
+            )
         ),
         "calibrated_poses": calibrated_poses(ds),
     }
@@ -283,14 +313,19 @@ def prepare_explainer(build_dir: Path, instagram_preview: bool = False) -> None:
         out_dir = build_dir / "out"
         out_dir.mkdir(parents=True, exist_ok=True)
         env_out = build_dir / "src" / "mouth_envelope.json"
-        env_sig_f = out_dir / ".env_sig"
-        v_st = voice_wav.stat()
-        w_st = words_path.stat() if words_path.is_file() else None
-        env_sig = f"{v_st.st_size}:{v_st.st_mtime_ns}:{w_st.st_size if w_st else 0}:{w_st.st_mtime_ns if w_st else 0}:{fps}"
-        if not env_out.is_file() or (env_sig_f.read_text(encoding="utf-8").strip() if env_sig_f.is_file() else "") != env_sig:
-            build_envelope(voice_wav, ROOT_DIR / "char_config.json", env_out,
-                           fps=fps, words=words_data.get("words", []))
-            env_sig_f.write_text(env_sig, encoding="utf-8")
+        if has_speaker_video:
+            if not env_out.is_file():
+                env_out.write_text(json.dumps({"fps": fps, "levels": []}), encoding="utf-8")
+        else:
+            env_sig_f = out_dir / ".env_sig"
+            v_st = voice_wav.stat()
+            w_st = words_path.stat() if words_path.is_file() else None
+            env_sig = f"{v_st.st_size}:{v_st.st_mtime_ns}:{w_st.st_size if w_st else 0}:{w_st.st_mtime_ns if w_st else 0}:{fps}"
+            if not env_out.is_file() or (env_sig_f.read_text(encoding="utf-8").strip() if env_sig_f.is_file() else "") != env_sig:
+                from prepare_character_sprites import build_envelope
+                build_envelope(voice_wav, ROOT_DIR / "char_config.json", env_out,
+                               fps=fps, words=words_data.get("words", []))
+                env_sig_f.write_text(env_sig, encoding="utf-8")
 
         cta_ch = next((c for c in chapters if c["id"] == "cta"), None)
         ig_cues = list(cues)
@@ -352,10 +387,17 @@ def prepare_explainer(build_dir: Path, instagram_preview: bool = False) -> None:
                     p_cues = [c for c in p_cues if int(c.get("f", 0)) < cut_f]
                 mix_name = f"audio_mix_{plat}.wav"
                 _mix_cached(Path(pdata["voice_path"]), p_cues, out_dir / f"sfx_{plat}.wav", build_dir / "public" / mix_name, plat, pdata["duration_frames"])
+                other_speaker_file = ""
+                if has_speaker_video and speaker_cfg.get("main_path"):
+                    other_src = prepare_other_speaker_source(speaker_cfg, pdata, out_dir, fps=fps)
+                    if other_src:
+                        other_speaker_file = f"videos/speaker_{plat}.mp4"
+                        pad_video_for_explainer(other_src, build_dir / "public" / other_speaker_file, int(pdata["duration_frames"]), fps=fps)
                 timeline["platform_cta"][plat] = {
                     "duration": pdata["duration"],
                     "duration_frames": pdata["duration_frames"],
                     "audio_file": mix_name,
+                    **({"speaker_file": other_speaker_file} if other_speaker_file else {}),
                     "voice_start_frame": pdata["voice_start_frame"],
                     "t_cut": pdata["t_cut"],
                     "mouth_tail": pdata["mouth_tail"],

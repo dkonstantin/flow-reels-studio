@@ -1,6 +1,6 @@
 # GIF_PROMPTS_GUIDE.md — Стандарты стиля и промптов для GIF-стикеров
 
-> Этот файл работает в связке с единым файлом дизайн-системы [design-system.json](design-system.json) и [STYLE_GUIDE.md](STYLE_GUIDE.md). Генератор промптов (`tools/chatgpt_generator/sticker_plan.mjs`) автоматически считывает активную палитру и правила стиля из `design-system.json` и подставляет их в каждый промпт.
+> Этот файл работает в связке с единым файлом дизайн-системы [design-system.json](../design-system.json) и [STYLE_GUIDE.md](STYLE_GUIDE.md). Генератор промптов (`tools/chatgpt_generator/sticker_plan.mjs`) автоматически считывает активную палитру и правила стиля из `design-system.json` и подставляет их в каждый промпт.
 > Все стикеры генерируются **строго поштучно** с полноценной анимацией и в **полном разрешении** (распаковка в `scripts/unpack_gif.py` без урезания до 400px).
 
 ---

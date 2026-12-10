@@ -263,6 +263,7 @@ def build_tactile_segments(
             "shapes": sh_slice,
             "tail": tail_slice,
             "char_cfg": char_cfg,
+            "speaker_video_enabled": bool((plan.get("speaker_video") or {}).get("enabled")),
             "cta_cfg": cta_cfg if is_cta_scene else None,
             "header": header_sig,
             "media": _media_sig_for_cards(build_dir, sc.get("cards") or [], is_explainer=False),
@@ -337,6 +338,8 @@ def build_explainer_segments(
         for f in sorted(pub_dir.glob(pat))[:40]:
             if f.is_file():
                 avatar_sigs.append(f"{f.name}:{_file_sig(f)}")
+    sv_tl = tl.get("speaker_video") if isinstance(tl.get("speaker_video"), dict) else None
+    plat_sv_file = (plat_cta or {}).get("speaker_file") or (sv_tl.get("file") if sv_tl else "")
 
     cache_dir = build_dir / "out" / ".scene_cache"
     cache_dir.mkdir(parents=True, exist_ok=True)
@@ -375,6 +378,9 @@ def build_explainer_segments(
                 chapters[idx + 1] if idx + 1 < len(chapters) else None,
             )
         shares_body = not is_cta and (not plat_cta or f1 <= voice_start_f or plat_cta.get("disable_outro"))
+        eff_sv_file = ((sv_tl.get("file") if sv_tl else "") if shares_body else plat_sv_file) if sv_tl else ""
+        eff_sv_path = (pub_dir / eff_sv_file) if eff_sv_file else None
+        eff_sv_sig = _file_sig(eff_sv_path) if (eff_sv_path and eff_sv_path.is_file()) else ""
         payload = {
             "v": CACHE_SCHEMA_VERSION,
             "tpl": "explainer",
@@ -392,6 +398,9 @@ def build_explainer_segments(
             "cta": tl.get("cta") if is_cta else None,
             "cta_word": tl.get("cta_word") if is_cta else None,
             "cta_other": tl.get("cta_other") if is_cta else None,
+            "speaker_video": sv_tl,
+            "speaker_file": eff_sv_file,
+            "speaker_sig": eff_sv_sig,
             "char_sched": tl.get("character_schedule"),
             "cal_poses": tl.get("calibrated_poses"),
             "groups": ch_groups,

@@ -145,7 +145,7 @@ def has_split_voice_inputs(build_dir: Path, assets_dir: Path | None = None, *, m
     if not any((d / "voice-main.txt").is_file() for d in (build_dir, assets_dir) if d is not None):
         return False
     data = meta if isinstance(meta, dict) else _load_release_meta(build_dir, assets_dir)
-    return data.get("voice_mode") != "audio"
+    return data.get("voice_mode") not in ("audio", "video")
 
 
 def detect_cta_state(
@@ -191,7 +191,7 @@ def detect_cta_state(
         or any(str(meta_cta_voice.get(k) or "").strip() for k in ("other", "youtube", "tiktok"))
     )
 
-    if voice_mode == "audio":
+    if voice_mode in ("audio", "video"):
         has_ig_cta = bool(has_ig_audio)
         has_other_cta = bool(has_other_audio)
         has_cue = False
@@ -297,7 +297,7 @@ def resolve_release_platforms(
         }
 
     cta_state = detect_cta_state(build_dir, assets_dir, meta=meta_data)
-    if cta_state["voice_mode"] == "audio":
+    if cta_state["voice_mode"] in ("audio", "video"):
         has_ig = bool(cta_state["has_ig_audio"])
         has_other = bool(cta_state["has_other_audio"])
     else:
@@ -815,7 +815,7 @@ def build_platform_payloads(
     )
 
     cta_state = detect_cta_state(build_dir, assets_dir, meta=meta_data)
-    allow_fallback = cta_state["voice_mode"] != "audio" and cta_state["has_other_cta"]
+    allow_fallback = cta_state["voice_mode"] not in ("audio", "video") and cta_state["has_other_cta"]
 
     char_cfg = json.loads(char_cfg_path.read_text(encoding="utf-8")) if (char_cfg_path and char_cfg_path.is_file()) else {}
     char_enabled = char_cfg.get("enabled", True) is not False

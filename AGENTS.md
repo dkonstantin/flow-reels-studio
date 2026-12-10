@@ -1,6 +1,6 @@
 # Flow Reels — Регламент для AI-агентов
 
-Единый обязательный регламент для всех агентов (Codex, Claude Code, Cursor, Windsurf, Antigravity). Опирайся только на этот файл; справочники `SKILL.md`, `GIF_PROMPTS_GUIDE.md`, `REEL_CHECKLIST.md` и файлы в `memory/` без прямой надобности не читай — их правила зашиты в `./reel`.
+Единый обязательный регламент для всех агентов (Codex, Claude Code, Cursor, Windsurf, Antigravity). Опирайся только на этот файл; справочники `SKILL.md`, `docs/GIF_PROMPTS_GUIDE.md`, `docs/REEL_CHECKLIST.md` и файлы в `memory/` без прямой надобности не читай — их правила зашиты в `./reel`.
 
 ---
 
@@ -23,7 +23,8 @@
 1. **Текст в чат:** лаконичный `slug` -> `./reel new <slug>` -> записать текст в `reels/<slug>/script.txt` -> `./reel prep-voice <slug> && ./reel lint-voice <slug> && ./reel voice <slug>` -> показать `voice.wav`, текст и отчёт -> ждать утверждения.
 2. **Из Notion:** 1 запрос к Notion MCP -> сохранить в `/tmp/notion_record.json` -> `./reel init-notion /tmp/notion_record.json` (свойство «Общее описание» идёт в `extra` и подставляется при отсутствии описания платформы) -> `./reel prep-voice <slug> && ./reel lint-voice <slug> && ./reel voice <slug>` -> Gate 1.
 3. **Готовая озвучка:** TTS не запускай. 1 файл -> скопировать в `reels/<slug>/voice.wav` и `./reel inspect <slug>` (или `./reel import-voice <slug> --main <файл>`). Основа + CTA по платформам -> `./reel import-voice <slug> --main <основа> --ig <ig> --yt <yt> --tt <tt>` -> записать описания в `meta.json` -> проверить `script.txt` -> `./reel next <slug> --approve voice`.
-4. **Правка по черновику (опечатки, сленг, скриншоты):** меняй ТОЛЬКО `assets/scene-plan.json` (для standalone — `reels/<slug>/scene-plan.json`), никогда не правь шаблоны и не пиши скрипты нарезки/зума:
+4. **Реальное видео (`voice_mode: "video"`):** TTS и 2D-персонаж отключаются; звук берётся прямо из видео. Для подключения через CLI используй `./reel import-video <slug> --main <видео> [--ig <ig>] [--other <other>] [--zoom 1.0 --pos-x 50 --pos-y 22]` (или мастер создания ролика в `/review.html`). В `Tactile` видео автоматически встаёт в нижнюю панель (`y=1420..1920`), а в `Explainer Rail` — в кружочек на рельсе и в финале Outro. При режиссуре `tactile` с `speaker_video` поле `lettering` не ставь (`null`), а карточки держи в верхней/средней зоне (`y <= 1270px`).
+5. **Правка по черновику (опечатки, сленг, скриншоты):** меняй ТОЛЬКО `assets/scene-plan.json` (для standalone — `reels/<slug>/scene-plan.json`), никогда не правь шаблоны и не пиши скрипты нарезки/зума:
    - «палка/плака» = карточка Bento; «лого/значок» = `"icon"`;
    - «режется/зазумь/крупнее» = `"fit": "contain"` или `"aspect": "square"|"wide"`;
    - «отступ/наезжает/подними» = `"card_y"` или `"text_scale": 0.75..1.15` (зазор `>= 36px`);

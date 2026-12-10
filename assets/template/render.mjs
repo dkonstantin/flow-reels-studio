@@ -156,9 +156,16 @@ async function launchBrowser() {
   });
 }
 
-async function openReadyPage(browser, plat) {
+async function openReadyPage(browser, plat, stillsMode = false) {
   const page = await browser.newPage();
   await page.setViewport({ width: 1080, height: 1920, deviceScaleFactor: 1 });
+  await page.evaluateOnNewDocument((stills) => {
+    if (stills) {
+      window.__STILLS_MODE__ = true;
+    } else {
+      window.__HEADLESS_RENDER__ = true;
+    }
+  }, stillsMode);
   page.on('pageerror', (e) => {
     console.error('[page error]', e.message);
     process.exitCode = 1;
@@ -299,7 +306,7 @@ async function runPoolInSingleBrowser(tasks, plat, requestedWorkers, encoder) {
 async function runStillsMode() {
   const browser = await launchBrowser();
   try {
-    const page = await openReadyPage(browser, platform);
+    const page = await openReadyPage(browser, platform, true);
     const total = await page.evaluate(() => window.DURATION);
     const cues = await page.evaluate(() => window.CUES);
     fs.writeFileSync(path.join(root, 'out/cues.json'), JSON.stringify(cues));
@@ -307,7 +314,22 @@ async function runStillsMode() {
       const stage = await page.$('#stage');
       const frameList = String(args.stills).split(',').map(Number).filter((n) => !Number.isNaN(n));
       for (const f of frameList) {
-        await page.evaluate((frame) => window.seek(frame), f);
+        await page.evaluate(async (frame) => {
+          window.seek(frame);
+          const vids = Array.from(document.querySelectorAll('video'));
+          await Promise.all(vids.map((v) => new Promise((res) => {
+            const done = () => res();
+            const timer = setTimeout(done, 900);
+            const settleSeek = () => {
+              const target = Math.min(Math.max(0, (v.duration || 9999) - 0.04), Math.max(0, frame / (window.E?.FPS || 30)));
+              if (Math.abs(v.currentTime - target) > 0.015) v.currentTime = target;
+              if (!v.seeking && v.readyState >= 2) { clearTimeout(timer); done(); return; }
+              v.addEventListener('seeked', () => { clearTimeout(timer); done(); }, { once: true });
+            };
+            if (v.readyState >= 1) settleSeek();
+            else v.addEventListener('loadedmetadata', settleSeek, { once: true });
+          })));
+        }, f);
         const buf = await stage.screenshot({ type: 'jpeg', quality: 92 });
         fs.writeFileSync(path.join(root, `out/still_${f}.jpg`), buf);
       }

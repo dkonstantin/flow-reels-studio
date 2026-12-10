@@ -74,7 +74,7 @@ brew install python node ffmpeg
 
 ### Windows
 
-На Windows 10 22H2 и Windows 11 (Intel/AMD x64) клонируйте проект в Ubuntu 24.04 в WSL 2 и используйте `./windows/setup-wsl.sh`. [Установка и запуск из репозитория](README.md#windows-через-wsl-2)
+На Windows 10 22H2 и Windows 11 (Intel/AMD x64) клонируйте проект в Ubuntu 24.04 в WSL 2 и используйте `./windows/setup-wsl.sh`. [Установка и запуск из репозитория](../README.md#windows-через-wsl-2)
 
 ### Linux (Ubuntu / Debian)
 ```bash
@@ -100,7 +100,7 @@ sudo dpkg -i google-chrome-stable_current_amd64.deb || sudo apt -f install -y
 
 ### Работа в Codex, Claude Code, Cursor, Windsurf
 Проект спроектирован полностью автономно:
-* Единый главный регламент для любого AI-ассистента — файл [AGENTS.md](AGENTS.md) (на него ссылаются `CLAUDE.md`, `.cursorrules`, `.windsurfrules`). Подробности по этапам — в [AGENT.md](AGENT.md), [SKILL.md](SKILL.md), [REEL_CHECKLIST.md](REEL_CHECKLIST.md) и [references/motion-curves.md](references/motion-curves.md).
+* Единый главный регламент для любого AI-ассистента — файл [AGENTS.md](../AGENTS.md) (на него ссылаются `CLAUDE.md`, `.cursorrules`, `.windsurfrules`). Подробности по этапам — в [AGENT.md](../AGENT.md), [SKILL.md](../SKILL.md), [REEL_CHECKLIST.md](REEL_CHECKLIST.md) и [references/motion-curves.md](../references/motion-curves.md).
 * Вся документация и правила находятся внутри репозитория, поэтому Codex, Claude Code, Cursor и Antigravity работают по единому стандарту без скрытых внешних файлов.
 
 ---

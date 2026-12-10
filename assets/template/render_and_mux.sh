@@ -99,6 +99,13 @@ p=json.load(open('scene-plan.json', encoding='utf-8'))
 print(p.get('music', ''))
 " 2>/dev/null || echo "")"
 fi
+VOICE_MODE="$("$PYTHON" -c "
+import json, pathlib
+for p in (pathlib.Path('meta.json'), pathlib.Path('../meta.json'), pathlib.Path('../../meta.json')):
+    if p.is_file():
+        print((json.loads(p.read_text(encoding='utf-8')).get('voice_mode') or '').strip().lower())
+        break
+" 2>/dev/null || echo "")"
 
 # 3. Automated QA checks (skip only if FLOW_SKIP_QA=1 during interactive quick preview)
 if [ "${FLOW_SKIP_QA:-0}" != "1" ] && [ -f "$REPO_ROOT/scripts/qa_audit.mjs" ] && [ -f "scene-plan.json" ]; then
@@ -141,7 +148,7 @@ prepare_platform_audio() {
     voice_src="voice_${plat}.wav"
   elif [ "$plat" != "instagram" ] && [ -f "out/voice_${plat}_spliced.wav" ]; then
     voice_src="out/voice_${plat}_spliced.wav"
-  elif [ "$plat" != "instagram" ] && [ "$plat" != "clean" ] && [ "${CTA_VOICE_START:-$CTA_START_FRAME}" -gt 0 ] && [ -f "$voice_src" ]; then
+  elif [ "$plat" != "instagram" ] && [ "$plat" != "clean" ] && [ "$VOICE_MODE" != "audio" ] && [ "$VOICE_MODE" != "video" ] && [ "${CTA_VOICE_START:-$CTA_START_FRAME}" -gt 0 ] && [ -f "$voice_src" ]; then
     local fallback_cta=""
     for cand in "$REPO_ROOT/library/audio/cta/cta_${plat}.wav" "$REPO_ROOT/library/audio/cta/cta_youtube.wav" "$REPO_ROOT/library/audio/cta/cta_tiktok.wav"; do
       if [ -f "$cand" ]; then
@@ -220,7 +227,15 @@ render_target() {
   local mix_file
   mix_file="$(prepare_platform_audio "$plat")"
 
-  ./mux.sh "out/video_${plat}.mp4" "out/.pending_${plat}.mp4" "$char_file" "$voice_file" "$mix_file"
+  local speaker_file="none"
+  [ -f "out/speaker_cropped_${plat}.mp4" ] && speaker_file="out/speaker_cropped_${plat}.mp4"
+  [ "$speaker_file" = "none" ] && [ "$plat" = "clean" ] && [ -f "out/speaker_cropped_instagram.mp4" ] && speaker_file="out/speaker_cropped_instagram.mp4"
+  local speaker_border="#111111"
+  if [ "$speaker_file" != "none" ]; then
+    speaker_border="$("$PYTHON" -c "import sys; sys.path.insert(0, '$REPO_ROOT/scripts'); from pathlib import Path; from sync_design_system import style_for_build; c = style_for_build(Path('.')).get('card_defaults', {}).get('border_color', '#111111'); print(c if isinstance(c, str) and c.startswith('#') else '#111111')" 2>/dev/null || echo "#111111")"
+  fi
+
+  ./mux.sh "out/video_${plat}.mp4" "out/.pending_${plat}.mp4" "$char_file" "$voice_file" "$mix_file" "$speaker_file" "$speaker_border"
   mv -f "out/.pending_${plat}.mp4" "out/final_reel_${plat}.mp4"
   "$PYTHON" "$REPO_ROOT/scripts/publish_video.py" "out/final_reel_${plat}.mp4" "$EXPORT_DIR/${PROJECT_NAME}_${plat}.mp4"
   echo "[OK] Экспорт сохранен: $EXPORT_DIR/${PROJECT_NAME}_${plat}.mp4"

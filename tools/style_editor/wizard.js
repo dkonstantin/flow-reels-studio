@@ -346,6 +346,7 @@
     const darkHighlight = state.backgrounds?.dark?.highlight;
     const portrait = selectedPortraitUrl();
     const hasCharAsset = Boolean(portrait || adminData.portrait_url || (adminData.skins || []).length);
+    const isRealVideo = state.characterMode === 'real_video';
     const cardOpacityVal = (state.cardSurface === 'solid' && state.cardOpacity >= 0.999)
       ? ''
       : Number(state.cardOpacity.toFixed(2));
@@ -356,11 +357,22 @@
         ? { enabled: true, color2: state.accentGradColor2, angle: state.accentGradAngle }
         : { enabled: false },
       default_template: state.template,
+      default_speaker_mode: isRealVideo ? 'real_video' : (state.characterMode === 'none' ? 'none' : 'character'),
       preview_template: state.template,
       preview_background: state.previewBg || autoBg,
-      preview_character_url: portrait,
+      preview_character_url: isRealVideo ? '' : portrait,
+      preview_speaker_video: isRealVideo
+        ? {
+            enabled: true,
+            preview_only: !state.speakerSampleUrl,
+            preview_url: state.speakerSampleUrl || '',
+            zoom: 1.0,
+            pos_x: 50,
+            pos_y: 22,
+          }
+        : { enabled: false },
       character_defaults: {
-        enabled: state.characterMode !== 'none' && hasCharAsset,
+        enabled: !isRealVideo && state.characterMode !== 'none' && hasCharAsset,
       },
       backgrounds: state.backgrounds,
       background_style: {
@@ -1705,10 +1717,13 @@
     const selectMode = (mode, skinId = '') => {
       state.characterMode = mode;
       if (mode === 'skin') state.skinId = skinId;
+      syncControlsUI();
       renderSkins();
       renderPresetGrid();
       refreshLivePreview();
     };
+
+    const ICON_REAL_VID = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="14" height="14" rx="2.5"/><polygon points="16 10 22 7 22 17 16 14 16 10"/></svg>';
 
     if (!hasSavedChar) {
       container.classList.add('is-empty-mode');
@@ -1722,6 +1737,7 @@
       };
       const cnt = uploadedPoses.filter(Boolean).length;
       makeModeCard('Добавить персонажа', cnt ? `Загружено ${cnt} из 4 поз` : 'Новый персонаж или скин', 'new_skin');
+      makeModeCard('Реальное видео', 'Спикер в кадре + звук из видео', 'real_video');
       makeModeCard('Без персонажа', 'Скрыть во всех сценах', 'none');
     } else {
       container.classList.remove('is-empty-mode');
@@ -1773,7 +1789,7 @@
         btn.className = 'skin-card' + (isAdd ? ' is-add-card' : '') + (active ? ' active' : '');
         const thumbBody = imgUrl
           ? `<img src="${imgUrl}" alt="${title}">`
-          : (isAdd ? ICON_ADD_CHAR : ICON_NO_CHAR);
+          : (mode === 'real_video' ? ICON_REAL_VID : (isAdd ? ICON_ADD_CHAR : ICON_NO_CHAR));
         btn.innerHTML = `<div class="skin-thumb">${thumbBody}</div><span>${title}</span>${subTag ? `<small class="skin-sub-tag">${subTag}</small>` : ''}`;
         btn.onclick = () => selectMode(mode, id);
 
@@ -1803,6 +1819,7 @@
       }
       const cnt = uploadedPoses.filter(Boolean).length;
       makeCard('__new__', 'Добавить персонажа', cnt ? `Загружено ${cnt} из 4 поз` : 'Новый персонаж или скин', '', 'new_skin', null, { isAdd: true });
+      makeCard('__real_video__', 'Реальное видео', 'Спикер в кадре', '', 'real_video');
       makeCard('__none__', 'Без персонажа', 'Скрыть во всех сценах', '', 'none');
     }
 
@@ -2027,6 +2044,18 @@
     setActiveWizTab(state.activeTab || 'base');
     syncScreenColorControls();
     byId('templatePills')?.querySelectorAll('[data-tpl]').forEach(btn => btn.classList.toggle('active', btn.dataset.tpl === state.template));
+    const curSpMode = state.characterMode === 'real_video'
+      ? 'real_video'
+      : (state.characterMode === 'none' ? 'none' : 'character');
+    byId('speakerPreviewModePills')?.querySelectorAll('[data-spmode]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.spmode === curSpMode);
+    });
+    const sampleRow = byId('speakerDefaultSampleRow');
+    if (sampleRow) sampleRow.hidden = curSpMode !== 'real_video';
+    const sampleLbl = byId('speakerPreviewSampleLabel');
+    if (sampleLbl) sampleLbl.textContent = state.speakerSampleName || 'Примерить фото/видео';
+    const sampleClr = byId('speakerPreviewSampleClear');
+    if (sampleClr) sampleClr.hidden = !state.speakerSampleUrl;
     byId('bgPills')?.querySelectorAll('[data-bg]').forEach(btn => btn.classList.toggle('active', state.allowedBackgrounds.includes(btn.dataset.bg)));
 
     byId('surfacePills')?.querySelectorAll('[data-surface]').forEach(btn => btn.classList.toggle('active', btn.dataset.surface === state.cardSurface));
@@ -2432,7 +2461,9 @@
         const box = byId('newSkinBox');
         if (box) box.hidden = true;
       }
-      state.characterMode = saved.characterEnabled ? 'skin' : 'none';
+      state.characterMode = saved.defaultSpeakerMode === 'real_video'
+        ? 'real_video'
+        : (saved.characterEnabled ? 'skin' : 'none');
       state.voiceApiKey = '';
       if (byId('voiceApiKey')) byId('voiceApiKey').value = '';
       state.kieApiKey = '';
@@ -2457,9 +2488,11 @@
         const presetName = STYLE_PRESETS_ENABLED
           ? (presets.find(p => p.id === state.presetId)?.name || state.presetId)
           : templateLabel;
-        const skinName = state.characterMode === 'none'
-          ? 'без персонажа'
-          : ((adminData.skins || []).find(s => s.id === state.skinId)?.name || 'персонаж');
+        const skinName = state.characterMode === 'real_video'
+          ? 'реальное видео спикера'
+          : (state.characterMode === 'none'
+            ? 'без персонажа'
+            : ((adminData.skins || []).find(s => s.id === state.skinId)?.name || 'персонаж'));
         const mediaStyleName = state.mediaMode === 'image'
           ? (state.imageDirection ? 'свой стиль картинок' : ((gifStyles.find(s => s.id === state.gifStyle)?.name) || state.gifStyle))
           : (state.gifDirection ? 'свой стиль GIF' : ((gifStyles.find(s => s.id === state.gifStyle)?.name) || state.gifStyle));
@@ -2683,6 +2716,73 @@
       const btn = e.target.closest('[data-tpl]');
       if (!btn) return;
       state.template = btn.dataset.tpl;
+      syncControlsUI();
+      refreshLivePreview();
+    });
+
+    byId('speakerPreviewModePills')?.addEventListener('click', e => {
+      const btn = e.target.closest('[data-spmode]');
+      if (!btn) return;
+      const mode = btn.dataset.spmode;
+      if (mode === 'real_video') {
+        state.characterMode = 'real_video';
+      } else if (mode === 'none') {
+        state.characterMode = 'none';
+      } else {
+        const hasAnySavedChar = Boolean((adminData.skins || []).length || adminData.portrait_url);
+        state.characterMode = hasAnySavedChar ? 'skin' : 'new_skin';
+      }
+      syncControlsUI();
+      renderSkins();
+      refreshLivePreview();
+    });
+
+    byId('speakerPreviewSampleInput')?.addEventListener('change', e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const paintCanvas = (mediaEl, w, h) => {
+        const scale = Math.min(1, 640 / Math.max(1, w, h));
+        const cw = Math.max(2, Math.round(w * scale));
+        const ch = Math.max(2, Math.round(h * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = cw;
+        canvas.height = ch;
+        canvas.getContext('2d').drawImage(mediaEl, 0, 0, cw, ch);
+        state.speakerSampleUrl = canvas.toDataURL('image/jpeg', 0.85);
+        state.speakerSampleName = file.name.slice(0, 22);
+        syncControlsUI();
+        refreshLivePreview();
+      };
+      if (file.type.startsWith('video/')) {
+        const url = URL.createObjectURL(file);
+        const v = document.createElement('video');
+        v.muted = true;
+        v.playsInline = true;
+        v.preload = 'auto';
+        v.onloadeddata = () => {
+          v.currentTime = Math.min(0.4, (v.duration || 1) * 0.15);
+        };
+        v.onseeked = () => {
+          paintCanvas(v, v.videoWidth || 640, v.videoHeight || 640);
+          URL.revokeObjectURL(url);
+        };
+        v.onerror = () => URL.revokeObjectURL(url);
+        v.src = url;
+      } else {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => paintCanvas(img, img.naturalWidth || 640, img.naturalHeight || 640);
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+
+    byId('speakerPreviewSampleClear')?.addEventListener('click', () => {
+      state.speakerSampleUrl = '';
+      state.speakerSampleName = '';
+      if (byId('speakerPreviewSampleInput')) byId('speakerPreviewSampleInput').value = '';
       syncControlsUI();
       refreshLivePreview();
     });
@@ -3737,6 +3837,7 @@
       'card-title':   { tab: 'cards',   sel: '#cardTextGroup',       label: 'Текст карточек: шрифт и цвет' },
       lettering:      { tab: 'text',    sel: '#letteringGroup',      label: 'Заметка (леттеринг)' },
       rail:           { tab: 'base',    sel: '#templatePills',       label: 'Шаблон и рельса' },
+      'speaker-video':{ tab: 'base',    sel: '#speakerPreviewModePills', label: 'Видео спикера в кадре' },
       'hdr-mute':     { tab: 'base',    sel: '#screenMuteRow',       label: 'Шапка и подписи' },
       brand:          { tab: 'base',    sel: '#brandName',           label: 'Бренд в шапке' },
       'card-accent':  { tab: 'cards',   sel: '#cardAccentPlaqueRow', label: 'Акцентная плашка · цвет' },
@@ -3760,6 +3861,7 @@
       ['card-title',   '[data-wiz-target="card-title"], .card-text'],
       ['lettering',    '[data-wiz-target="lettering"], .lettering-box, .arrow-label'],
       ['rail',         '[data-wiz-target="rail"], .mini-pill'],
+      ['speaker-video','[data-wiz-target="speaker-video"], .speaker-video-panel'],
       ['hdr-mute',     '[data-wiz-target="hdr-mute"], .hdr-roll'],
       ['brand',        '[data-wiz-target="brand"], .hdr-brand'],
       ['card-accent',  '[data-wiz-target="card-accent"]'],
@@ -4177,9 +4279,11 @@
     state.brandTelegramBot = adminData.brand?.telegram_bot || '';
     const hasAnySavedChar = Boolean((adminData.skins || []).length || adminData.portrait_url);
     state.skinId = adminData.active_skin || '';
-    state.characterMode = adminData.characterEnabled === false
-      ? 'none'
-      : (hasAnySavedChar ? 'skin' : 'new_skin');
+    state.characterMode = baseTokens.default_speaker_mode === 'real_video'
+      ? 'real_video'
+      : (adminData.characterEnabled === false
+        ? 'none'
+        : (hasAnySavedChar ? 'skin' : 'new_skin'));
     state.gifCount = adminData.production?.gif_count != null
       ? Number(adminData.production.gif_count)
       : (adminData.production?.gif_percent != null ? Math.round(14 * Number(adminData.production.gif_percent) / 100) : 8);

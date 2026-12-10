@@ -3,17 +3,21 @@
 (() => {
   const byId = id => document.getElementById(id);
 
-  const TOTAL_STEPS = 6;
-  const DONE_STEP = 7;
+  const CHAR_FLOW = ['format', '1', '2', '3', '4', '5', '6'];
+  const VIDEO_FLOW = ['format', '1', 'video', 'crop', '3', '4', '6'];
+  const DONE_STEP = '7';
 
   const STEP_META = {
-    1: { kicker: 'Шаг 1 из 6', title: 'Название и шаблон' },
-    2: { kicker: 'Шаг 2 из 6', title: 'Персонаж' },
-    3: { kicker: 'Шаг 3 из 6', title: 'Фон сцен' },
-    4: { kicker: 'Шаг 4 из 6', title: 'Количество GIF' },
-    5: { kicker: 'Шаг 5 из 6', title: 'Озвучка' },
-    6: { kicker: 'Шаг 6 из 6', title: 'Описания' },
-    7: { kicker: 'Готово', title: 'Выпуск создан' },
+    'format': { tab: 'Формат', title: 'Формат ролика' },
+    '1': { tab: 'Название', title: 'Название и шаблон' },
+    '2': { tab: 'Персонаж', title: 'Персонаж' },
+    'video': { tab: 'Видео', title: 'Видео спикера' },
+    'crop': { tab: 'Кадр', title: 'Кадрирование в шаблоне' },
+    '3': { tab: 'Фон', title: 'Фон сцен' },
+    '4': { tab: 'GIF', title: 'Количество GIF' },
+    '5': { tab: 'Озвучка', title: 'Озвучка' },
+    '6': { tab: 'Описания', title: 'Описания' },
+    '7': { tab: 'Готово', title: 'Выпуск создан' },
   };
 
   const VOICE_PROVIDERS = {
@@ -68,6 +72,7 @@
     .replace(/-+$/g, '');
 
   const MAX_AUDIO_BYTES = 24 * 1024 * 1024;
+  const MAX_VIDEO_BYTES = 500 * 1024 * 1024;
 
   async function request(url, payload) {
     const isForm = typeof FormData !== 'undefined' && payload instanceof FormData;
@@ -90,10 +95,16 @@
     }
   }
 
+  function ensureVideoLimit(file) {
+    if (file && file.size > MAX_VIDEO_BYTES) {
+      throw Error('Выберите видеофайл до 500 МБ');
+    }
+  }
+
   const STUDIO_PRESET_ID = '__studio__';
   const STYLE_PRESETS_ENABLED = false;
 
-  let step = 1;
+  let step = 'format';
   let slugEdited = false;
   let admin = {};
   let tokens = {};
@@ -111,7 +122,14 @@
   const musicPreviewPlayer = new Audio();
   const shouldOpenOnLoad = new URLSearchParams(location.search).get('new') === '1';
 
+  let savedCharVoiceMode = 'text';
+  let mainVideoObjectUrl = '';
+  let mainVideoMeta = { width: 1080, height: 1920, duration: 0 };
+  let cropWidget = null;
+  let cropSceneKind = 'content';
+
   const formState = {
+    sourceMode: 'character',
     skinId: '__default__',
     stylePreset: STUDIO_PRESET_ID,
     template: 'tactile',
@@ -125,7 +143,13 @@
     mainFile: null,
     igFile: null,
     otherFile: null,
+    mainVideoFile: null,
+    igVideoFile: null,
+    otherVideoFile: null,
+    speakerCrop: { zoom: 1.0, pos_x: 50, pos_y: 22 },
   };
+
+  const getFlow = () => (formState.sourceMode === 'video' ? VIDEO_FLOW : CHAR_FLOW);
 
   function setStatus(message = '', info = false) {
     const el = byId('nrwStatus');
@@ -174,37 +198,112 @@
     return eff.palettes?.[theme]?.accent || '#FD3820';
   }
 
-  function setStep(next, { focus = true } = {}) {
-    if (step === 4 && next !== 4) stopMusicPreview();
-    step = next;
+  function syncStepperUi() {
+    const flow = getFlow();
     const isDone = step === DONE_STEP;
-    const meta = STEP_META[step] || STEP_META[1];
+    const curIdx = flow.indexOf(step);
+    const nav = byId('nrwStepsNav');
+    if (nav) {
+      nav.replaceChildren();
+      flow.forEach((paneId, idx) => {
+        const meta = STEP_META[paneId] || { tab: paneId };
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'nrw-step-tab';
+        if (paneId === step) btn.classList.add('active');
+        if (!isDone && curIdx >= 0 && idx < curIdx) btn.classList.add('done');
+        btn.dataset.step = paneId;
+        btn.innerHTML = `<span class="nrw-step-num">${idx + 1}</span><span>${meta.tab}</span>`;
+        nav.append(btn);
+      });
+    }
+    byId('nrwStepLabel').textContent = isDone
+      ? 'Готово'
+      : `Шаг ${Math.max(1, curIdx + 1)} из ${flow.length}`;
+    byId('nrwBarFill').style.width = isDone
+      ? '100%'
+      : `${Math.round(((Math.max(0, curIdx) + 1) / flow.length) * 100)}%`;
+    byId('nrwBackBtn').hidden = isDone || curIdx <= 0;
+    byId('nrwSkipDescBtn').hidden = isDone || curIdx !== flow.length - 2;
+    byId('nrwNextBtn').hidden = isDone || curIdx >= flow.length - 1;
+    byId('nrwCreateBtn').hidden = isDone || curIdx !== flow.length - 1;
+  }
+
+  function ensureCropWidget() {
+    if (cropWidget || !window.FlowSpeakerCropper) return cropWidget;
+    cropWidget = window.FlowSpeakerCropper.createCropWidget({
+      stageHost: byId('nrwCropStage'),
+      playBtn: byId('nrwCropPlayBtn'),
+      scrubEl: byId('nrwCropScrub'),
+      timeEl: byId('nrwCropTime'),
+      muteBtn: byId('nrwCropMuteBtn'),
+      zoomInput: byId('nrwCropZoom'),
+      zoomValEl: byId('nrwCropZoomVal'),
+      posYInput: byId('nrwCropPosY'),
+      posYValEl: byId('nrwCropPosYVal'),
+      posXInput: byId('nrwCropPosX'),
+      posXValEl: byId('nrwCropPosXVal'),
+      onCropChange: next => {
+        formState.speakerCrop = next;
+      },
+    });
+    return cropWidget;
+  }
+
+  function refreshCropPanePreview() {
+    const widget = ensureCropWidget();
+    if (!widget) return;
+    byId('nrwCropSceneBtns')?.querySelectorAll('[data-crop-scene]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.cropScene === cropSceneKind);
+    });
+    widget.setCrop(formState.speakerCrop, false);
+    widget.setVideoSource(mainVideoObjectUrl, mainVideoMeta);
+    widget.loadTemplatePreview({
+      template: formState.template,
+      sceneKind: cropSceneKind,
+      bg: ['paper', 'dark', 'red'].includes(formState.bgMode) ? formState.bgMode : 'paper',
+      tokens: effectiveDesignTokens(),
+    });
+  }
+
+  function syncSourceModeUi() {
+    const isVideo = formState.sourceMode === 'video';
+    byId('nrwSourceModeCards')?.querySelectorAll('[data-smode]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.smode === formState.sourceMode);
+    });
+    const tSmall = byId('nrwFmtSmallTactile');
+    if (tSmall) tSmall.textContent = isVideo ? 'Видео внизу + карточки сверху' : 'Бенто-карточки и 2D-персонаж';
+    const eSmall = byId('nrwFmtSmallExplainer');
+    if (eSmall) eSmall.textContent = isVideo ? 'Видео в кружочке на рельсе' : 'Рельсы этапов слева + 2D-кружок';
+    syncStepperUi();
+  }
+
+  function setStep(next, { focus = true } = {}) {
+    const target = String(next || 'format');
+    if (step === '4' && target !== '4') stopMusicPreview();
+    if (step === 'crop' && target !== 'crop') cropWidget?.pause();
+    step = target;
+    const isDone = step === DONE_STEP;
+    const meta = STEP_META[step] || STEP_META.format;
 
     document.querySelectorAll('#newReelModal .nrw-pane').forEach(p => {
-      p.hidden = Number(p.dataset.pane) !== step;
+      p.hidden = String(p.dataset.pane) !== step;
     });
+    document.querySelector('#newReelModal .nrw-modal')?.classList.toggle('is-wide', step === 'crop');
 
-    byId('nrwStepLabel').textContent = meta.kicker;
     byId('nrwTitleHeading').textContent = meta.title;
     byId('nrwProgressBlock').hidden = isDone;
-    byId('nrwBarFill').style.width = isDone ? '100%' : `${Math.round((step / TOTAL_STEPS) * 100)}%`;
-
-    byId('nrwStepsNav')?.querySelectorAll('[data-step]').forEach(tab => {
-      const tabStep = Number(tab.dataset.step);
-      tab.classList.toggle('active', tabStep === step);
-      tab.classList.toggle('done', !isDone && tabStep < step);
-    });
-
     byId('nrwFooter').hidden = isDone;
-    byId('nrwBackBtn').hidden = step <= 1 || isDone;
-    byId('nrwSkipDescBtn').hidden = step !== 5;
-    byId('nrwNextBtn').hidden = step >= TOTAL_STEPS || isDone;
-    byId('nrwCreateBtn').hidden = step !== TOTAL_STEPS;
+    syncStepperUi();
+
+    if (step === 'crop') {
+      refreshCropPanePreview();
+    }
 
     if (!focus) return;
-    if (step === 1) setTimeout(() => byId('nrwTitle')?.focus(), 40);
-    else if (step === 5 && formState.voiceMode === 'text') setTimeout(() => byId('nrwScript')?.focus(), 40);
-    else if (step === 6) setTimeout(() => byId('nrwDescIg')?.focus(), 40);
+    if (step === '1') setTimeout(() => byId('nrwTitle')?.focus(), 40);
+    else if (step === '5' && formState.voiceMode === 'text') setTimeout(() => byId('nrwScript')?.focus(), 40);
+    else if (step === '6') setTimeout(() => byId('nrwDescIg')?.focus(), 40);
   }
 
   function renderSkins() {
@@ -800,7 +899,9 @@
     const items = [
       res.slug,
       ...(chosenPreset ? [`Пресет: ${chosenPreset.name}`] : []),
-      res.template === 'explainer' ? '2D этапы' : 'Стандартный 2D',
+      res.voiceMode === 'video'
+        ? (res.template === 'explainer' ? 'Видео в кружочке (Этапы)' : 'Видео внизу (Bento)')
+        : (res.template === 'explainer' ? '2D этапы' : 'Стандартный 2D'),
       res.backgroundLabel || BG_LABELS[res.backgroundMode] || BG_LABELS.auto,
       res.skinLabel,
       `GIF ${res.gifCount} шт`,
@@ -821,6 +922,11 @@
     if (bgBtn) {
       bgBtn.hidden = !res.canStartVoice;
       bgBtn.disabled = false;
+    }
+    const matBtn = byId('nrwAutoMaterialsBtn');
+    if (matBtn) {
+      matBtn.hidden = !res.canStartMaterials;
+      matBtn.disabled = false;
     }
     byId('nrwResultStatus').textContent = '';
     setStep(DONE_STEP, { focus: false });
@@ -887,17 +993,144 @@
     }
   }
 
+  const VIDEO_CTA_SLOTS = {
+    ig: {
+      stateKey: 'igVideoFile',
+      inputId: 'nrwVideoIgCtaInput',
+      pickId: 'nrwVideoIgCtaPick',
+      labelId: 'nrwVideoIgCtaLabel',
+      clearId: 'nrwVideoIgCtaClear',
+      targetId: 'nrwVideoIgCtaTarget',
+    },
+    other: {
+      stateKey: 'otherVideoFile',
+      inputId: 'nrwVideoOtherCtaInput',
+      pickId: 'nrwVideoOtherCtaPick',
+      labelId: 'nrwVideoOtherCtaLabel',
+      clearId: 'nrwVideoOtherCtaClear',
+      targetId: 'nrwVideoOtherCtaTarget',
+    },
+  };
+
+  function updateVideoCtaSlot(kind, file) {
+    const cfg = VIDEO_CTA_SLOTS[kind];
+    if (!cfg) return;
+    formState[cfg.stateKey] = file || null;
+    const input = byId(cfg.inputId);
+    const pick = byId(cfg.pickId);
+    const label = byId(cfg.labelId);
+    const clearBtn = byId(cfg.clearId);
+    if (!file && input) input.value = '';
+    if (pick) {
+      pick.classList.toggle('has-file', Boolean(file));
+      if (file) pick.title = file.name;
+      else pick.removeAttribute('title');
+    }
+    if (label) label.textContent = file ? file.name : 'Выбрать видео';
+    if (clearBtn) clearBtn.hidden = !file;
+  }
+
+  function bindVideoCtaSlot(kind) {
+    const cfg = VIDEO_CTA_SLOTS[kind];
+    if (!cfg) return;
+    const input = byId(cfg.inputId);
+    const clearBtn = byId(cfg.clearId);
+    if (input) {
+      input.onchange = () => {
+        const file = input.files?.[0] || null;
+        if (file && file.size > MAX_VIDEO_BYTES) {
+          input.value = '';
+          setStatus('Видеофайл должен быть до 500 МБ');
+          return;
+        }
+        setStatus('');
+        updateVideoCtaSlot(kind, file);
+      };
+    }
+    if (clearBtn) {
+      clearBtn.onclick = () => updateVideoCtaSlot(kind, null);
+    }
+  }
+
+  function setMainVideoFile(file) {
+    if (!file) {
+      if (mainVideoObjectUrl) {
+        URL.revokeObjectURL(mainVideoObjectUrl);
+        mainVideoObjectUrl = '';
+      }
+      formState.mainVideoFile = null;
+      mainVideoMeta = { width: 1080, height: 1920, duration: 0 };
+      if (byId('nrwMainVideoInput')) byId('nrwMainVideoInput').value = '';
+      if (byId('nrwMainVideoLabel')) byId('nrwMainVideoLabel').textContent = 'Основное видео со звуком речи';
+      if (byId('nrwMainVideoMeta')) byId('nrwMainVideoMeta').textContent = 'MP4, MOV, M4V, WEBM · до 500 МБ · звук будет извлечён автоматически';
+      cropWidget?.setVideoSource('', mainVideoMeta);
+      return;
+    }
+    if (file.size > MAX_VIDEO_BYTES) {
+      setStatus('Видеофайл должен быть до 500 МБ');
+      return;
+    }
+    if (mainVideoObjectUrl) URL.revokeObjectURL(mainVideoObjectUrl);
+    mainVideoObjectUrl = URL.createObjectURL(file);
+    formState.mainVideoFile = file;
+    mainVideoMeta = { width: 1080, height: 1920, duration: 0 };
+    if (byId('nrwMainVideoLabel')) byId('nrwMainVideoLabel').textContent = file.name;
+    const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+    if (byId('nrwMainVideoMeta')) byId('nrwMainVideoMeta').textContent = `${sizeMb} МБ · определяем параметры видео…`;
+    setStatus('');
+
+    const probe = document.createElement('video');
+    probe.preload = 'metadata';
+    probe.src = mainVideoObjectUrl;
+    probe.onloadedmetadata = () => {
+      mainVideoMeta = {
+        width: probe.videoWidth || 1080,
+        height: probe.videoHeight || 1920,
+        duration: probe.duration || 0,
+      };
+      const m = Math.floor(mainVideoMeta.duration / 60);
+      const s = Math.floor(mainVideoMeta.duration % 60);
+      if (byId('nrwMainVideoMeta')) {
+        byId('nrwMainVideoMeta').textContent = `${mainVideoMeta.width}×${mainVideoMeta.height} · ${m}:${String(s).padStart(2, '0')} · ${sizeMb} МБ · готово к кадрированию`;
+      }
+      cropWidget?.setVideoSource(mainVideoObjectUrl, mainVideoMeta);
+    };
+    probe.onerror = () => {
+      if (byId('nrwMainVideoMeta')) byId('nrwMainVideoMeta').textContent = `${sizeMb} МБ · формат проверится на сервере при загрузке`;
+    };
+  }
+
+  function bindVideoDropzone() {
+    const zone = byId('nrwVideoDropzone');
+    const input = byId('nrwMainVideoInput');
+    if (!zone || !input) return;
+    input.onchange = () => { if (input.files?.[0]) setMainVideoFile(input.files[0]); };
+    zone.ondragover = e => { e.preventDefault(); zone.classList.add('dragover'); };
+    zone.ondragleave = () => zone.classList.remove('dragover');
+    zone.ondrop = e => {
+      e.preventDefault();
+      zone.classList.remove('dragover');
+      if (e.dataTransfer?.files?.[0]) setMainVideoFile(e.dataTransfer.files[0]);
+    };
+  }
+
   async function openModal() {
     const modal = byId('newReelModal');
     if (!modal) return;
     createdResult = null;
     slugEdited = false;
+    savedCharVoiceMode = 'text';
+    formState.sourceMode = 'character';
     formState.voiceMode = 'text';
     formState.mainFile = null;
+    cropSceneKind = 'content';
+    formState.speakerCrop = { zoom: 1.0, pos_x: 50, pos_y: 22 };
+    setMainVideoFile(null);
     byId('nrwVoiceProvider').replaceChildren();
     byId('nrwTitle').value = '';
     byId('nrwSlug').value = '';
     byId('nrwScript').value = '';
+    if (byId('nrwVideoScript')) byId('nrwVideoScript').value = '';
     if (byId('nrwDescIg')) byId('nrwDescIg').value = '';
     if (byId('nrwDescOther')) byId('nrwDescOther').value = '';
     byId('nrwMainAudioInput').value = '';
@@ -909,6 +1142,12 @@
       const textEl = byId(CTA_SLOTS[kind].textId);
       if (textEl) textEl.value = '';
     });
+    Object.keys(VIDEO_CTA_SLOTS).forEach(kind => {
+      updateVideoCtaSlot(kind, null);
+      const targetEl = byId(VIDEO_CTA_SLOTS[kind].targetId);
+      if (targetEl) targetEl.value = '';
+    });
+    if (byId('nrwVideoCtaDetails')) byId('nrwVideoCtaDetails').open = false;
     const igOnlyCheck = byId('nrwIgOnlyCheck');
     if (igOnlyCheck) igOnlyCheck.checked = false;
     ctaDetailsUserToggled = false;
@@ -928,8 +1167,9 @@
     setMusicStatus('');
     setStatus('');
     updateScriptEstimate();
+    syncSourceModeUi();
     syncVoiceMode();
-    setStep(1, { focus: false });
+    setStep('format', { focus: false });
     modal.hidden = false;
 
     try {
@@ -948,6 +1188,17 @@
       stylePresets = Array.isArray(presetsRes?.presets) ? presetsRes.presets : [];
       formState.stylePreset = STUDIO_PRESET_ID;
       formState.template = tokens.default_template || 'tactile';
+      if (tokens.speaker_video_defaults && typeof tokens.speaker_video_defaults === 'object') {
+        formState.speakerCrop = {
+          zoom: Number(tokens.speaker_video_defaults.zoom || 1.0),
+          pos_x: Number(tokens.speaker_video_defaults.pos_x ?? 50),
+          pos_y: Number(tokens.speaker_video_defaults.pos_y ?? 22),
+        };
+      }
+      if (tokens.default_speaker_mode === 'real_video') {
+        formState.sourceMode = 'video';
+        formState.voiceMode = 'video';
+      }
       const studioBgs = tokens.animation_preferences?.backgrounds;
       formState.bgMode = (Array.isArray(studioBgs) && studioBgs.length === 1 && ['paper', 'dark', 'red'].includes(studioBgs[0]))
         ? studioBgs[0]
@@ -975,16 +1226,21 @@
       syncGifPills();
       renderGifStyles();
       renderMusicTracks();
+      syncSourceModeUi();
       syncVoiceMode();
     } catch (err) {
       setStatus(err.message);
     }
-
-    setTimeout(() => byId('nrwTitle')?.focus(), 40);
   }
 
   function closeModal() {
     stopMusicPreview();
+    cropWidget?.destroy();
+    cropWidget = null;
+    if (mainVideoObjectUrl) {
+      URL.revokeObjectURL(mainVideoObjectUrl);
+      mainVideoObjectUrl = '';
+    }
     const modal = byId('newReelModal');
     if (modal) modal.hidden = true;
   }
@@ -1014,13 +1270,19 @@
   }
 
   function validateStep(targetStep) {
-    if (targetStep === 1) {
+    const id = String(targetStep || '');
+    if (id === '1') {
       if (!byId('nrwTitle').value.trim()) {
         setStatus('Введите тему или название ролика.');
         byId('nrwTitle').focus();
         return false;
       }
-    } else if (targetStep === 4) {
+    } else if (id === 'video') {
+      if (!formState.mainVideoFile) {
+        setStatus('Загрузите видео со звуком речи.');
+        return false;
+      }
+    } else if (id === '4') {
       if (formState.gifStyleMode === 'custom' && !formState.gifDirection.trim()) {
         setStatus('Опишите свой стиль GIF или выберите готовый стиль.');
         const extraDetails = byId('nrwExtraDetails');
@@ -1028,7 +1290,7 @@
         byId('nrwCustomGifInput')?.focus();
         return false;
       }
-    } else if (targetStep === 5) {
+    } else if (id === '5' && formState.sourceMode !== 'video') {
       if (formState.voiceMode === 'audio' && !formState.mainFile) {
         setStatus('Загрузите основной аудиофайл.');
         return false;
@@ -1044,41 +1306,46 @@
   }
 
   function goToStep(targetStep) {
-    if (targetStep === step) return;
-    if (targetStep < step) {
+    const target = String(targetStep || '');
+    if (target === step) return;
+    const flow = getFlow();
+    const curIdx = flow.indexOf(step);
+    const tgtIdx = flow.indexOf(target);
+    if (tgtIdx < 0) return;
+    if (tgtIdx < curIdx) {
       setStatus('');
-      setStep(targetStep);
+      setStep(target);
       return;
     }
-    for (let s = step; s < targetStep; s += 1) {
+    for (let i = curIdx; i < tgtIdx; i += 1) {
+      const s = flow[i];
       if (!validateStep(s)) {
         if (s !== step) setStep(s, { focus: false });
         validateStep(s);
         return;
       }
     }
-    setStep(targetStep);
+    setStep(target);
   }
 
   function nextFromCurrentStep() {
     if (!validateStep(step)) return;
-    if (step < TOTAL_STEPS) setStep(step + 1);
+    const flow = getFlow();
+    const idx = flow.indexOf(step);
+    if (idx >= 0 && idx < flow.length - 1) setStep(flow[idx + 1]);
   }
 
   async function submitCreate() {
-    if (!validateStep(1)) {
-      setStep(1);
-      return;
-    }
-    if (!validateStep(4)) {
-      setStep(4);
-      return;
-    }
-    if (!validateStep(5)) {
-      setStep(5);
-      return;
+    const flow = getFlow();
+    const checkList = formState.sourceMode === 'video' ? ['1', 'video', '4'] : ['1', '4', '5'];
+    for (const reqStep of checkList) {
+      if (!validateStep(reqStep)) {
+        setStep(reqStep);
+        return;
+      }
     }
     stopMusicPreview();
+    cropWidget?.pause();
 
     const createBtn = byId('nrwCreateBtn');
     const skipBtn = byId('nrwSkipDescBtn');
@@ -1086,42 +1353,67 @@
     createBtn.disabled = true;
     skipBtn.disabled = true;
     backBtn.disabled = true;
-    setStatus(formState.voiceMode === 'audio' ? 'Загружаем аудио…' : 'Создаём ролик…', true);
+    setStatus(
+      formState.sourceMode === 'video'
+        ? 'Загружаем видео и извлекаем звук…'
+        : (formState.voiceMode === 'audio' ? 'Загружаем аудио…' : 'Создаём ролик…'),
+      true,
+    );
 
     try {
+      const isVideoMode = formState.sourceMode === 'video';
       const payload = {
         title: byId('nrwTitle').value.trim(),
         slug: byId('nrwSlug').value.trim(),
         stylePreset: formState.stylePreset,
         template: formState.template,
         backgroundMode: formState.bgMode,
-        skinId: formState.skinId,
+        skinId: isVideoMode ? '__none__' : formState.skinId,
         gifCount: formState.gifCount,
         gifStyle: formState.gifStyle,
         gifStyleMode: formState.gifStyleMode,
         gifDirection: formState.gifStyleMode === 'custom' ? formState.gifDirection.trim() : '',
         musicMode: !formState.musicTrack || formState.musicTrack === '__none__' ? 'none' : 'track',
         musicTrack: formState.musicTrack || '__none__',
-        voiceMode: formState.voiceMode,
-        script: byId('nrwScript').value.trim(),
+        voiceMode: isVideoMode ? 'video' : formState.voiceMode,
+        script: isVideoMode ? (byId('nrwVideoScript')?.value.trim() || '') : byId('nrwScript').value.trim(),
         descInstagram: byId('nrwDescIg')?.value.trim() || '',
         descOther: byId('nrwDescOther')?.value.trim() || '',
       };
-      const voiceProvider = byId('nrwVoiceProvider').value;
-      if (formState.voiceMode === 'text' && voiceProvider) payload.voiceProvider = voiceProvider;
-      const igOnly = formState.voiceMode !== 'audio' && Boolean(byId('nrwIgOnlyCheck')?.checked);
-      const igCtaText = byId('nrwIgCtaText')?.value.trim() || '';
-      const otherCtaText = igOnly ? '' : (byId('nrwOtherCtaText')?.value.trim() || '');
-      const igCtaTarget = byId('nrwIgCtaTarget')?.value.trim() || '';
-      const otherCtaTarget = igOnly ? '' : (byId('nrwOtherCtaTarget')?.value.trim() || '');
-      if (igCtaText) payload.igCtaText = igCtaText;
-      if (otherCtaText) payload.otherCtaText = otherCtaText;
-      if (igCtaTarget) payload.igCtaTarget = igCtaTarget;
-      if (otherCtaTarget) payload.otherCtaTarget = otherCtaTarget;
-      if (igOnly) payload.igOnly = true;
+
+      if (isVideoMode) {
+        payload.speakerCrop = cropWidget ? cropWidget.getCrop() : formState.speakerCrop;
+        const igTarget = byId('nrwVideoIgCtaTarget')?.value.trim() || '';
+        const otherTarget = byId('nrwVideoOtherCtaTarget')?.value.trim() || '';
+        if (igTarget) payload.igCtaTarget = igTarget;
+        if (otherTarget) payload.otherCtaTarget = otherTarget;
+      } else {
+        const voiceProvider = byId('nrwVoiceProvider').value;
+        if (formState.voiceMode === 'text' && voiceProvider) payload.voiceProvider = voiceProvider;
+        const igOnly = formState.voiceMode !== 'audio' && Boolean(byId('nrwIgOnlyCheck')?.checked);
+        const igCtaText = byId('nrwIgCtaText')?.value.trim() || '';
+        const otherCtaText = igOnly ? '' : (byId('nrwOtherCtaText')?.value.trim() || '');
+        const igCtaTarget = byId('nrwIgCtaTarget')?.value.trim() || '';
+        const otherCtaTarget = igOnly ? '' : (byId('nrwOtherCtaTarget')?.value.trim() || '');
+        if (igCtaText) payload.igCtaText = igCtaText;
+        if (otherCtaText) payload.otherCtaText = otherCtaText;
+        if (igCtaTarget) payload.igCtaTarget = igCtaTarget;
+        if (otherCtaTarget) payload.otherCtaTarget = otherCtaTarget;
+        if (igOnly) payload.igOnly = true;
+      }
 
       let bodyPayload = payload;
-      if (formState.voiceMode === 'audio') {
+      if (isVideoMode) {
+        ensureVideoLimit(formState.mainVideoFile);
+        ensureVideoLimit(formState.igVideoFile);
+        ensureVideoLimit(formState.otherVideoFile);
+        const fd = new FormData();
+        fd.append('meta', JSON.stringify(payload));
+        fd.append('mainVideo', formState.mainVideoFile, formState.mainVideoFile.name || 'speaker_main.mp4');
+        if (formState.igVideoFile) fd.append('igCtaVideo', formState.igVideoFile, formState.igVideoFile.name || 'speaker_cta_ig.mp4');
+        if (formState.otherVideoFile) fd.append('otherCtaVideo', formState.otherVideoFile, formState.otherVideoFile.name || 'speaker_cta_other.mp4');
+        bodyPayload = fd;
+      } else if (formState.voiceMode === 'audio') {
         ensureAudioLimit(formState.mainFile);
         ensureAudioLimit(formState.igFile);
         ensureAudioLimit(formState.otherFile);
@@ -1162,7 +1454,9 @@
       if (e.key !== 'Enter') return;
       const target = e.target;
       if (!target || target.tagName !== 'INPUT' || target.type === 'file') return;
-      if (step >= 1 && step < TOTAL_STEPS) {
+      const flow = getFlow();
+      const idx = flow.indexOf(step);
+      if (idx >= 0 && idx < flow.length - 1) {
         e.preventDefault();
         nextFromCurrentStep();
       }
@@ -1171,7 +1465,46 @@
     byId('nrwStepsNav')?.addEventListener('click', e => {
       const tab = e.target.closest('[data-step]');
       if (!tab) return;
-      goToStep(Number(tab.dataset.step));
+      goToStep(tab.dataset.step);
+    });
+
+    byId('nrwSourceModeCards')?.addEventListener('click', e => {
+      const btn = e.target.closest('[data-smode]');
+      if (!btn) return;
+      const mode = btn.dataset.smode === 'video' ? 'video' : 'character';
+      if (formState.sourceMode === mode) return;
+      if (formState.sourceMode === 'character' && formState.voiceMode !== 'video') {
+        savedCharVoiceMode = formState.voiceMode;
+      }
+      formState.sourceMode = mode;
+      formState.voiceMode = mode === 'video' ? 'video' : savedCharVoiceMode;
+      setStatus('');
+      syncSourceModeUi();
+    });
+
+    byId('nrwSourceModeCards')?.addEventListener('dblclick', e => {
+      if (step !== 'format') return;
+      if (e.target.closest('[data-smode]')) nextFromCurrentStep();
+    });
+
+    byId('nrwCropSceneBtns')?.addEventListener('click', e => {
+      const btn = e.target.closest('[data-crop-scene]');
+      if (!btn) return;
+      cropSceneKind = btn.dataset.cropScene === 'cta' ? 'cta' : 'content';
+      byId('nrwCropSceneBtns')?.querySelectorAll('[data-crop-scene]').forEach(el => {
+        el.classList.toggle('active', el.dataset.cropScene === cropSceneKind);
+      });
+      cropWidget?.setSceneKind(cropSceneKind);
+    });
+
+    document.querySelectorAll('#newReelModal [data-crop-py]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        cropWidget?.setCrop({ pos_y: Number(btn.dataset.cropPy) }, true);
+      });
+    });
+
+    byId('nrwCropResetBtn')?.addEventListener('click', () => {
+      cropWidget?.setCrop({ zoom: 1.0, pos_x: 50, pos_y: 22 }, true);
     });
 
     byId('nrwTitle').oninput = e => {
@@ -1250,6 +1583,7 @@
       const btn = e.target.closest('[data-vmode]');
       if (!btn) return;
       formState.voiceMode = btn.dataset.vmode;
+      savedCharVoiceMode = formState.voiceMode;
       setStatus('');
       syncVoiceMode();
     });
@@ -1259,6 +1593,7 @@
       if (byId('nrwScript').value.trim()) setStatus('');
     };
     Object.keys(CTA_SLOTS).forEach(bindCtaSlot);
+    Object.keys(VIDEO_CTA_SLOTS).forEach(bindVideoCtaSlot);
     byId('nrwIgOnlyCheck')?.addEventListener('change', syncIgOnlyState);
     byId('nrwCtaDetails')?.querySelector('summary')?.addEventListener('click', () => {
       ctaDetailsUserToggled = true;
@@ -1269,12 +1604,15 @@
     });
 
     bindDropzone();
+    bindVideoDropzone();
 
     byId('nrwNextBtn').onclick = nextFromCurrentStep;
     byId('nrwBackBtn').onclick = () => {
-      if (step > 1) {
+      const flow = getFlow();
+      const idx = flow.indexOf(step);
+      if (idx > 0) {
         setStatus('');
-        setStep(step - 1);
+        setStep(flow[idx - 1]);
       }
     };
     byId('nrwSkipDescBtn').onclick = submitCreate;
@@ -1310,6 +1648,24 @@
         btn.disabled = false;
       }
     };
+
+    const autoMaterialsBtn = byId('nrwAutoMaterialsBtn');
+    if (autoMaterialsBtn) {
+      autoMaterialsBtn.onclick = async () => {
+        if (!createdResult) return;
+        const status = byId('nrwResultStatus');
+        autoMaterialsBtn.disabled = true;
+        status.textContent = 'Запускаем разметку речи и сцен…';
+        try {
+          await request('/api/batch', { slugs: [createdResult.slug], action: 'materials' });
+          closeModal();
+          window.flowOnReelCreated?.(createdResult.slug);
+        } catch (err) {
+          status.textContent = err.message;
+          autoMaterialsBtn.disabled = false;
+        }
+      };
+    }
 
     byId('nrwOpenReelBtn').onclick = () => {
       if (createdResult) window.flowOnReelCreated?.(createdResult.slug);

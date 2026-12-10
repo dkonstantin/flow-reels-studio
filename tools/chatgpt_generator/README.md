@@ -8,7 +8,7 @@
 - `./reel sticker --plan <plan> --slug <slug>` — формирует по одному полному промпту на каждый новый GIF (`Frame rate: 9 FPS`, пропорции слота `1:1` / `16:9` / `3:4`, активная палитра и стиль из `design-system.json`) и сохраняет их в `<assets>/gif-inbox/prompts.md`. Агент передает блоки промптов пользователю в чат.
 - `./reel sticker --plan <plan> --slug <slug> --import` — распаковывает и импортирует сопоставленные готовые `.gif` из `gif-inbox/` в `<assets>/gifs/`.
 
-Подробности и мастер-формула описаны в [гайде GIF](../../GIF_PROMPTS_GUIDE.md).
+Подробности и мастер-формула описаны в [гайде GIF](../../docs/GIF_PROMPTS_GUIDE.md).
 
 ## 2. Автоматическая генерация через Kie.ai API (`scripts/kie_gifs.py`)
 

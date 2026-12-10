@@ -2,6 +2,7 @@ import React from "react";
 import { C, SANS, BEBAS, RAIL_X, HEAD_Y, SECTION, H, SURFACE } from "../theme";
 import { Avatar } from "./Avatar";
 import { MBlur } from "../lib";
+import tl from "../timeline.json";
 
 /**
  * Left progress rail. Chapters sit SECTION px apart on an endless vertical track.
@@ -16,6 +17,8 @@ export const Rail: React.FC<{
   platform?: "instagram" | "youtube" | "tiktok" | "other" | "clean";
 }> = ({ labels, scroll, speed, opacity, talking, platform = "instagram" }) => {
   const active = Math.round(scroll);
+  const hasRealSpeaker = Boolean((tl as any).speaker_video?.enabled || SURFACE.previewSpeakerVideo?.enabled);
+  const hasSpeaker = SURFACE.characterEnabled || hasRealSpeaker;
   return (
     <div style={{ position: "absolute", inset: 0, opacity }}>
       {/* Background track line */}
@@ -35,7 +38,7 @@ export const Rail: React.FC<{
                 : <div style={{ width: 18, height: 18, borderRadius: 9, background: "#fff", border: "2.5px solid #C9C6BE" }} />}
               <div data-wiz-target="rail" data-rail-idx={i} style={{
                 position: "absolute",
-                left: isActive && SURFACE.characterEnabled ? 58 : 28,
+                left: isActive && hasSpeaker ? (hasRealSpeaker ? 60 : 58) : 28,
                 top: "50%",
                 transform: "translateY(-50%)",
                 display: "flex",
@@ -70,9 +73,9 @@ export const Rail: React.FC<{
         })}
       </MBlur>
       {/* avatar = progress head */}
-      {SURFACE.characterEnabled && (
+      {hasSpeaker && (
         <div style={{ position: "absolute", left: RAIL_X, top: HEAD_Y, transform: `translate(-50%, -50%) scale(${1 - Math.min(0.15, speed * 0.2)})` }}>
-          <Avatar size={86} talking={talking} zoomFace platform={platform} />
+          <Avatar size={hasRealSpeaker ? 92 : 86} talking={talking} zoomFace platform={platform} />
         </div>
       )}
     </div>

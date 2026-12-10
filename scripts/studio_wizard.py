@@ -358,6 +358,20 @@ def apply_preset_and_overrides(base_ds: dict, payload: dict) -> dict:
     if "default_template" in payload and payload["default_template"] in ("tactile", "explainer"):
         ds["default_template"] = payload["default_template"]
 
+    speaker_mode = payload.get("default_speaker_mode") or (
+        "real_video" if payload.get("characterMode") == "real_video"
+        else ("none" if payload.get("characterMode") == "none" else ("character" if payload.get("characterMode") in ("default", "new_skin", "skinId") else None))
+    )
+    if speaker_mode in ("character", "real_video", "none"):
+        ds["default_speaker_mode"] = speaker_mode
+    if isinstance(payload.get("speaker_video_defaults"), dict):
+        svd = payload["speaker_video_defaults"]
+        ds["speaker_video_defaults"] = {
+            "zoom": round(max(1.0, min(3.0, float(svd.get("zoom", 1.0) or 1.0))), 3),
+            "pos_x": round(max(0.0, min(100.0, float(50.0 if svd.get("pos_x") is None else svd.get("pos_x")))), 2),
+            "pos_y": round(max(0.0, min(100.0, float(22.0 if svd.get("pos_y") is None else svd.get("pos_y")))), 2),
+        }
+
     if isinstance(payload.get("accent_gradient"), dict):
         ag = payload["accent_gradient"]
         color2 = str(ag.get("color2") or "").strip()
@@ -678,17 +692,21 @@ def save_wizard(payload: dict, builds) -> dict:
         prod["music_percent"] = 22
     ds["production"] = prod
 
-    # Персонаж
+    # Персонаж / формат спикера по умолчанию
     char = dict(ds.get("character_defaults", {}))
     char_mode = payload.get("characterMode")
     if char_mode == "none":
         char["enabled"] = False
+        ds["default_speaker_mode"] = "none"
+    elif char_mode == "real_video":
+        ds["default_speaker_mode"] = "real_video"
     elif char_mode == "new_skin":
         poses = payload.get("newSkinPoses")
         skin_name = payload.get("newSkinName") or "Персонаж"
         skin_key = import_skin(skin_name, poses)
         char["enabled"] = True
         char["skin"] = skin_key
+        ds["default_speaker_mode"] = "character"
     elif "skinId" in payload:
         char["enabled"] = True
         skin_id = str(payload.get("skinId") or "").strip()
@@ -700,7 +718,15 @@ def save_wizard(payload: dict, builds) -> dict:
             char.pop("skin", None)
             char.pop("portrait", None)
             char["use_placeholder"] = False
+        ds["default_speaker_mode"] = "character"
     ds["character_defaults"] = char
+    if isinstance(payload.get("speakerCrop"), dict):
+        sc = payload["speakerCrop"]
+        ds["speaker_video_defaults"] = {
+            "zoom": round(max(1.0, min(3.0, float(sc.get("zoom", 1.0) or 1.0))), 3),
+            "pos_x": round(max(0.0, min(100.0, float(50.0 if sc.get("pos_x") is None else sc.get("pos_x")))), 2),
+            "pos_y": round(max(0.0, min(100.0, float(22.0 if sc.get("pos_y") is None else sc.get("pos_y")))), 2),
+        }
 
     # Голос и ключи
     voice_mode = payload.get("voiceMode")
@@ -737,6 +763,7 @@ def save_wizard(payload: dict, builds) -> dict:
         "ok": True,
         "stylePreset": ds.get("style_preset"),
         "defaultTemplate": ds.get("default_template", "tactile"),
+        "defaultSpeakerMode": ds.get("default_speaker_mode", "character"),
         "activeSkin": ds.get("character_defaults", {}).get("skin", ""),
         "characterEnabled": ds.get("character_defaults", {}).get("enabled", True) is not False,
     }
@@ -790,8 +817,14 @@ def _concat_or_convert_wav(
         return main_dur
 
 
-def wizard_intake(payload: dict, files: dict[str, bytes] | None = None) -> dict:
+def wizard_intake(
+    payload: dict,
+    files: dict[str, bytes] | None = None,
+    filenames: dict[str, str] | None = None,
+) -> dict:
     """Создаёт новый выпуск из браузерного мастера и формирует готовый промпт для агента."""
+    from video_assets import SPEAKER_VIDEO_LIMIT, ingest_speaker_videos_for_reel
+
     if not isinstance(payload, dict):
         raise ValueError("Некорректные данные нового ролика")
     title = str(payload.get("title") or "").strip()
@@ -804,8 +837,8 @@ def wizard_intake(payload: dict, files: dict[str, bytes] | None = None) -> dict:
         raise ValueError("Не удалось сформировать корректный slug из названия")
 
     voice_mode = payload.get("voiceMode")
-    if voice_mode not in ("text", "audio"):
-        raise ValueError("Выберите способ озвучки: по тексту или готовое аудио")
+    if voice_mode not in ("text", "audio", "video"):
+        raise ValueError("Выберите формат выпуска: озвучка с персонажем или реальное видео")
 
     script = str(payload.get("script") or "").strip()
     if voice_mode == "text" and not script:
@@ -816,6 +849,7 @@ def wizard_intake(payload: dict, files: dict[str, bytes] | None = None) -> dict:
         raise ValueError("Выберите сервис озвучки")
 
     raw_files = files or {}
+    raw_names = filenames or {}
 
     def pick_audio(field: str) -> bytes | None:
         if field in raw_files:
@@ -823,16 +857,37 @@ def wizard_intake(payload: dict, files: dict[str, bytes] | None = None) -> dict:
         encoded = payload.get(field)
         return audio_bytes(encoded) if encoded else None
 
+    def pick_video(field: str) -> tuple[bytes, str] | None:
+        raw = raw_files.get(field)
+        if raw is None:
+            return None
+        if not raw:
+            raise ValueError("Загруженный видеофайл пуст")
+        if len(raw) > SPEAKER_VIDEO_LIMIT:
+            raise ValueError("Размер видео не должен превышать 500 МБ")
+        fname = Path(str(raw_names.get(field) or f"{field}.mp4")).name
+        ext = Path(fname).suffix.lower()
+        if ext not in {".mp4", ".mov", ".m4v", ".webm", ".mkv", ".avi", ".ts"}:
+            ext = ".mp4"
+        return raw, ext
+
     main_raw = pick_audio("mainAudio") if voice_mode == "audio" else None
     if voice_mode == "audio" and not main_raw:
         raise ValueError("Загрузите основной аудиофайл озвучки")
+
+    main_vid = pick_video("mainVideo") if voice_mode == "video" else None
+    if voice_mode == "video" and not main_vid:
+        raise ValueError("Загрузите основное видео со звуком речи")
 
     ig_raw = pick_audio("igCtaAudio") if voice_mode == "audio" else None
     other_raw = pick_audio("otherCtaAudio") if voice_mode == "audio" else None
     yt_raw = (pick_audio("ytCtaAudio") if voice_mode == "audio" else None) or other_raw
     tt_raw = (pick_audio("ttCtaAudio") if voice_mode == "audio" else None) or other_raw
 
-    ig_only_mode = bool(payload.get("igOnly")) and voice_mode != "audio"
+    ig_vid = pick_video("igCtaVideo") if voice_mode == "video" else None
+    other_vid = pick_video("otherCtaVideo") if voice_mode == "video" else None
+
+    ig_only_mode = bool(payload.get("igOnly")) and voice_mode not in ("audio", "video")
     ig_cta_text = str(payload.get("igCtaText") or "").strip()
     other_cta_text = "" if ig_only_mode else str(payload.get("otherCtaText") or "").strip()
     ig_cta_target = str(payload.get("igCtaTarget") or "").strip()
@@ -894,7 +949,7 @@ def wizard_intake(payload: dict, files: dict[str, bytes] | None = None) -> dict:
         raise ValueError("Неизвестный стиль GIF")
 
     skin_choice = str(payload.get("skinId") or "__default__").strip()
-    no_char = skin_choice == "__none__"
+    no_char = (voice_mode == "video") or (skin_choice == "__none__")
     if not no_char and skin_choice not in ("__default__", ""):
         skin_path({"character_defaults": {"skin": skin_choice}})
 
@@ -999,7 +1054,7 @@ def wizard_intake(payload: dict, files: dict[str, bytes] | None = None) -> dict:
         atomic_write(build / "voice-cta-other.txt", other_cta_text + "\n")
         atomic_write(assets_dir / "voice-cta-other.txt", other_cta_text + "\n")
 
-    skin_label = "без персонажа"
+    skin_label = "реальное видео спикера" if voice_mode == "video" else "без персонажа"
     if not no_char:
         skin_id_effective = char_cfg.get("skin")
         if skin_id_effective:
@@ -1012,7 +1067,45 @@ def wizard_intake(payload: dict, files: dict[str, bytes] | None = None) -> dict:
             skin_label = "базовый персонаж студии"
 
     ig_start_sec = None
-    if main_raw:
+    sv_res = None
+    if main_vid is not None:
+        raw_crop = payload.get("speakerCrop") if isinstance(payload.get("speakerCrop"), dict) else {}
+        def_crop = studio_ds.get("speaker_video_defaults") if isinstance(studio_ds.get("speaker_video_defaults"), dict) else {}
+        crop_zoom = float(raw_crop.get("zoom", def_crop.get("zoom", 1.0)) or 1.0)
+        crop_x = float(raw_crop.get("pos_x", def_crop.get("pos_x", 50.0)) if raw_crop.get("pos_x") is not None else def_crop.get("pos_x", 50.0))
+        crop_y = float(raw_crop.get("pos_y", def_crop.get("pos_y", 22.0)) if raw_crop.get("pos_y") is not None else def_crop.get("pos_y", 22.0))
+        try:
+            with tempfile.TemporaryDirectory(dir=release_dir) as vtmp:
+                vtmp_dir = Path(vtmp)
+                m_bytes, m_ext = main_vid
+                m_file = vtmp_dir / f"main{m_ext}"
+                m_file.write_bytes(m_bytes)
+                ig_file = None
+                if ig_vid is not None:
+                    ib, ie = ig_vid
+                    ig_file = vtmp_dir / f"ig_cta{ie}"
+                    ig_file.write_bytes(ib)
+                other_file = None
+                if other_vid is not None:
+                    ob, oe = other_vid
+                    other_file = vtmp_dir / f"other_cta{oe}"
+                    other_file.write_bytes(ob)
+                sv_res = ingest_speaker_videos_for_reel(
+                    build,
+                    assets_dir,
+                    m_file,
+                    ig_path=ig_file,
+                    other_path=other_file,
+                    zoom=crop_zoom,
+                    pos_x=crop_x,
+                    pos_y=crop_y,
+                )
+                ig_start_sec = sv_res["ig_start_sec"]
+        except Exception:
+            link.unlink(missing_ok=True)
+            shutil.rmtree(release_dir, ignore_errors=True)
+            raise
+    elif main_raw:
         voice_dest = build / "voice.wav"
         ig_cta_dest = build / "voice_cta_instagram.wav"
         ig_start_sec = _concat_or_convert_wav(main_raw, ig_raw, voice_dest, ig_dest=ig_cta_dest if ig_raw else None)
@@ -1069,14 +1162,16 @@ def wizard_intake(payload: dict, files: dict[str, bytes] | None = None) -> dict:
         meta["cta_mode"] = "instagram_only"
     elif meta.get("cta_mode") == "instagram_only":
         meta.pop("cta_mode", None)
-    if voice_mode == "audio":
+    if voice_mode in ("audio", "video"):
         cta_audio_meta = {
-            "instagram": bool(ig_raw),
-            "other": bool(other_raw or yt_raw or tt_raw),
+            "instagram": bool(sv_res["has_ig_cta"] if sv_res else ig_raw),
+            "other": bool(sv_res["has_other_cta"] if sv_res else (other_raw or yt_raw or tt_raw)),
         }
         if ig_start_sec is not None:
             cta_audio_meta["instagram_start_sec"] = ig_start_sec
         meta["cta_audio"] = cta_audio_meta
+    if sv_res is not None:
+        meta["speaker_video"] = sv_res["speaker_video"]
     effective_prefs = release_style["animation_preferences"]
     meta_patch = {
         "title": title,
@@ -1132,7 +1227,32 @@ def wizard_intake(payload: dict, files: dict[str, bytes] | None = None) -> dict:
         f"количество GIF — {gif_count} шт., стиль GIF — {gif_style_text}, "
         f"фоновая музыка — {music_text}.{desc_note}"
     )
-    if voice_mode == "audio":
+    if voice_mode == "video":
+        has_ig_v = bool(sv_res and sv_res["has_ig_cta"])
+        has_other_v = bool(sv_res and sv_res["has_other_cta"])
+        sv_info = sv_res["speaker_video"] if sv_res else {}
+        if has_ig_v and has_other_v:
+            cta_note = " и видео призывов к действию (Instagram и YouTube/TikTok)"
+            draft_cmd = f"черновик для Instagram (`./reel render {slug} --platform instagram`)"
+        elif has_ig_v:
+            cta_note = " и видео призыва (только Instagram)"
+            draft_cmd = f"ролик для Instagram (`./reel render {slug} --platform instagram`)"
+        elif has_other_v:
+            cta_note = " и видео призыва (только YouTube/TikTok)"
+            draft_cmd = f"черновик для YouTube/TikTok (`./reel render {slug} --platform other`)"
+        else:
+            cta_note = ""
+            draft_cmd = f"ролик (`./reel render {slug} --platform instagram`)"
+        script_note = "Сценарий записан в script.txt." if script else "Текст речи автоматически расшифруется из видео в script.txt при запуске inspect/materials."
+        crop_note = f"Кадрирование спикера уже настроено (zoom {sv_info.get('zoom', 1.0)}, pos_y {sv_info.get('pos_y', 22)}%)."
+        prompt = (
+            f"Продолжи выпуск `{slug}` («{title}») в режиме реального видео.\n"
+            f"{params_line}\n"
+            f"Видео спикера{cta_note} загружено, звук уже извлечён в `voice.wav`. {crop_note} {script_note}\n"
+            f"Выполни `./reel inspect {slug}` (для снятия таймингов слов), подготовь план сцен и GIF (`./reel materials {slug}`) и собери {draft_cmd}."
+        )
+        wf = workflow(slug, build, "voice")
+    elif voice_mode == "audio":
         has_ig_audio = bool(ig_raw)
         has_other_audio = bool(other_raw or yt_raw or tt_raw)
         if has_ig_audio and has_other_audio:
@@ -1189,7 +1309,8 @@ def wizard_intake(payload: dict, files: dict[str, bytes] | None = None) -> dict:
             "Дождись явного утверждения всего комплекта, затем переходи к сценам."
         )
 
-    wf = workflow(slug, build)
+    if voice_mode not in ("video",):
+        wf = workflow(slug, build)
     complete_onboarding()
     return {
         "ok": True,
@@ -1209,6 +1330,8 @@ def wizard_intake(payload: dict, files: dict[str, bytes] | None = None) -> dict:
         "voiceMode": voice_mode,
         "voiceProvider": (voice_provider or studio_ds.get("voice_provider", "lumean")) if voice_mode == "text" else None,
         "canStartVoice": voice_mode == "text" and not voice_error,
+        "canStartMaterials": voice_mode == "video",
+        "speakerVideo": sv_res["speaker_video"] if sv_res else None,
         "step": wf.get("step"),
         "prompt": prompt,
     }

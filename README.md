@@ -49,7 +49,7 @@ cd flow-reels-studio
 
 В следующий раз из папки проекта выполните `./reel studio --no-open`. В Codex достаточно написать «Открой Flow Reels».
 
-[Первые шаги в студии](CLIENT_ONBOARDING.md) · [Диагностика и перенос](PORTABILITY.md)
+[Первые шаги в студии](docs/CLIENT_ONBOARDING.md) · [Диагностика и перенос](docs/PORTABILITY.md)
 
 ## Интерфейс
 

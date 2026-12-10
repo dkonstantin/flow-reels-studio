@@ -811,9 +811,15 @@ def build_scaffold_plan(project_dir: Path, assets_dir: Path | None = None) -> di
                     cap["red"] = True
                 break
 
-    # Расписание смены поз персонажа: в формате этапов (explainer) поза в кружочке фиксирована
+    speaker_video = meta.get("speaker_video") if isinstance(meta.get("speaker_video"), dict) else None
+    speaker_video_enabled = bool(speaker_video and speaker_video.get("enabled"))
+
+    # Расписание смены поз персонажа: в формате этапов (explainer) поза в кружочке фиксирована,
+    # при реальном видео 2D-персонаж отключён
     tpl_name = meta.get("template", "tactile")
-    if tpl_name == "explainer":
+    if speaker_video_enabled:
+        char_schedule = []
+    elif tpl_name == "explainer":
         char_schedule = [[0.0, "1"]]
     else:
         char_schedule = []
@@ -833,6 +839,7 @@ def build_scaffold_plan(project_dir: Path, assets_dir: Path | None = None) -> di
         "music": "",
         "cta": meta.get("cta", {}),
         **({"cta_voice_start_frame": cta_split_f} if (has_ig_cta and not calibration and cta_split_f is not None) else {}),
+        **({"speaker_video": speaker_video} if speaker_video_enabled else {}),
         "character_schedule": char_schedule,
         "cover": {
             "headline": "",
@@ -1474,21 +1481,27 @@ def validate_plan(plan: dict, sync_gifs_dir: Path | None = None, project_dir: Pa
             f"Сборка продолжена без блокировки."
         )
 
-    # 3. Проверка рукописного леттеринга для Tactile Kinetic
+    from platform_cta import _load_release_meta
+    release_meta_sv = _load_release_meta(project_dir) if project_dir is not None else {}
+    sv_cfg = plan.get("speaker_video") or release_meta_sv.get("speaker_video") or {}
+    has_speaker_video = isinstance(sv_cfg, dict) and bool(sv_cfg.get("enabled"))
+
+    # 3. Проверка рукописного леттеринга для Tactile Kinetic (при реальном видео нижняя зона занята видео)
     is_explainer = False
     if project_dir:
         is_explainer = (project_dir / "src" / "scenes" / "RailScenes.tsx").exists() or (project_dir / "remotion.config.ts").exists()
     if not is_explainer and str(plan.get("template", "")).lower() != "explainer" and ds.get("card_defaults", {}).get("hand_lettering", True):
-        lettering_count = sum(
-            1 for sc in screens
-            if sc.get("lettering") and str((sc.get("lettering").get("text") if isinstance(sc.get("lettering"), dict) else sc.get("lettering"))).strip()
-        )
-        if lettering_count < min(2, len(screens)):
-            errors.append(
-                f"В формате Tactile Kinetic найдено всего {lettering_count} сцен с рукописным леттерингом (поле 'lettering'). "
-                f"Обязательно добавь рукописные акценты Caveat минимум в 2–4 сценах слева от персонажа "
-                f"(например: {{'text': 'Считаем\\nбез мифов', 'at': 18, 'arrow': 'none'}})."
+        if not has_speaker_video:
+            lettering_count = sum(
+                1 for sc in screens
+                if sc.get("lettering") and str((sc.get("lettering").get("text") if isinstance(sc.get("lettering"), dict) else sc.get("lettering"))).strip()
             )
+            if lettering_count < min(2, len(screens)):
+                errors.append(
+                    f"В формате Tactile Kinetic найдено всего {lettering_count} сцен с рукописным леттерингом (поле 'lettering'). "
+                    f"Обязательно добавь рукописные акценты Caveat минимум в 2–4 сценах слева от персонажа "
+                    f"(например: {{'text': 'Считаем\\nбез мифов', 'at': 18, 'arrow': 'none'}})."
+                )
         for si_lbl, sc in enumerate(screens):
             for ci_card, c in enumerate(sc.get("cards", [])):
                 if c.get("type") == "code" and str(c.get("text") or "").strip() and not (c.get("icon") or c.get("icons") or c.get("num") or c.get("kpi")):

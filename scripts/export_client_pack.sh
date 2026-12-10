@@ -201,7 +201,7 @@ chmod +x "$OUT_DIR/reel" "$OUT_DIR/setup.sh" "$OUT_DIR/scripts/export_client_pac
 "$PY_BIN" "$OUT_DIR/scripts/core_integrity.py" --update --lock --root "$OUT_DIR"
 
 echo "[OK] Чистая папка готова: $OUT_DIR"
-echo "     Клиенту: CLIENT_ONBOARDING.md. Панель открывается командой ./reel studio."
+echo "     Клиенту: docs/CLIENT_ONBOARDING.md. Панель открывается командой ./reel studio."
 
 if [[ "$MAKE_ZIP" -eq 1 ]]; then
   ZIP_PATH="${OUT_DIR}.zip"

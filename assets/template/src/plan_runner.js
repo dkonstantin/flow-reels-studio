@@ -42,6 +42,26 @@
   };
   const escapeHtml = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+  const previewSpeakerVideo = window.DESIGN_SYSTEM?.previewSpeakerVideo || null;
+  const speakerVideoCfg = window.SCENE_PLAN?.speaker_video?.enabled
+    ? window.SCENE_PLAN.speaker_video
+    : (previewSpeakerVideo?.enabled ? previewSpeakerVideo : null);
+  const hasSpeakerVideo = Boolean(speakerVideoCfg && speakerVideoCfg.enabled);
+
+  function computeCoverRect(boxW, boxH, srcW, srcH, zoom, posX, posY) {
+    const sw = Math.max(1, Number(srcW) || boxW);
+    const sh = Math.max(1, Number(srcH) || boxH);
+    const z = clamp(Number(zoom) || 1, 1, 3);
+    const px = clamp(Number(posX ?? 50), 0, 100);
+    const py = clamp(Number(posY ?? 22), 0, 100);
+    const scale = Math.max(boxW / sw, boxH / sh) * z;
+    const drawW = sw * scale;
+    const drawH = sh * scale;
+    const left = -(px / 100) * Math.max(0, drawW - boxW);
+    const top = -(py / 100) * Math.max(0, drawH - boxH);
+    return { left, top, width: drawW, height: drawH };
+  }
+
   function resolveBentoKey(cards, layout) {
     const grids = (window.DESIGN_SYSTEM && window.DESIGN_SYSTEM.bentoGrids) || {};
     if (layout && grids[layout]) return layout;
@@ -61,7 +81,7 @@
     const safe = window.DESIGN_SYSTEM?.safeZones || {};
     const stageX = safe.left_margin ?? 90;
     const stageW = 1080 - stageX - (safe.right_ui_margin ?? 105);
-    const stageY = 554;
+    const stageY = hasSpeakerVideo ? 534 : 554;
     const stageH = 716;
     const gap = Number(surface.gap ?? 24);
 
@@ -515,7 +535,7 @@
       ? [ctaBtnBg, accentGradCol2, ctaBadgeBg, ctaDoneBg, confettiFourthCol]
       : [ctaBtnBg, ctaBadgeBg, ctaDoneBg, confettiFourthCol];
     const confetti = ctaConfettiEnabled
-      ? C.confetti(S.cam, 540, 960, 72, 11, confettiColors, { radial: true })
+      ? C.confetti(S.cam, 540, hasSpeakerVideo ? 825 : 960, 72, 11, confettiColors, { radial: true })
       : null;
     if (confetti) confetti.a.style.zIndex = 5;
 
@@ -525,7 +545,7 @@
       || window.DESIGN_SYSTEM?.characterDefaults?.skin
       || window.DESIGN_SYSTEM?.characterDefaults?.portrait
     );
-    const outroCharEnabled = hasAnyAvatar && window.CHAR_CONFIG?.enabled !== false && window.DESIGN_SYSTEM?.characterDefaults?.enabled !== false;
+    const outroCharEnabled = !hasSpeakerVideo && hasAnyAvatar && window.CHAR_CONFIG?.enabled !== false && window.DESIGN_SYSTEM?.characterDefaults?.enabled !== false;
     if (outroCharEnabled) {
       const avatarRingCol = (effectiveOutroBg === 'red' || effectiveOutroBg === 'alert') ? '#FFFFFF' : ctaBtnBg;
       // Centered circular speaker avatar with dashed accent ring (matches 2nd format Outro)
@@ -671,8 +691,8 @@
     const doneLeftFs = scalePx(42, isPixel ? 18 : 32);
     const doneBadgeFs = scalePx(typedWord.length > 14 ? 28 : 35, isPixel ? 16 : (typedWord.length > 14 ? 28 : 32));
 
-    const outroCardY = Number(sc.card_y || 955);
-    const outroDoneY = outroCardY + 300;
+    const outroCardY = Number(sc.card_y || (hasSpeakerVideo ? 810 : 955));
+    const outroDoneY = outroCardY + (hasSpeakerVideo ? 292 : 300);
     const pillBg = ctaCardInk === '#FFFFFF' ? 'rgba(255,255,255,0.12)' : 'var(--paper-2)';
     const pillBorder = ctaCardInk === '#FFFFFF' ? '4px solid rgba(255,255,255,0.3)' : '4.5px solid #111116';
     const { anchor: cardA, card } = C.htCard(S.cam, 540, outroCardY, 840, 390, 'card');
@@ -827,7 +847,7 @@
   }
 
   function buildInlineCharacter(stage, charCfg, envData, platCta, outroStart) {
-    if (window.DESIGN_SYSTEM?.characterDefaults?.enabled === false) return;
+    if (hasSpeakerVideo || window.DESIGN_SYSTEM?.characterDefaults?.enabled === false) return;
     const previewUrl = window.DESIGN_SYSTEM?.previewCharacterUrl;
     const hideAtF = Number.isFinite(outroStart) ? outroStart : 999999;
     if ((!charCfg || charCfg.enabled === false) && !previewUrl) return;
@@ -1381,7 +1401,7 @@
   }
 
   function buildLettering(parent, sc, bg) {
-    if (surface.hand_lettering === false || !sc.lettering) return null;
+    if (hasSpeakerVideo || surface.hand_lettering === false || !sc.lettering) return null;
     const cfg = typeof sc.lettering === 'string' ? { text: sc.lettering } : sc.lettering;
     const lines = splitLetteringLines(cfg.text);
     if (!lines.length) return null;
@@ -1781,10 +1801,128 @@
     }
     if (wipes.length) C.halftone(stage, wipes);
 
-    if ((window.MOUTH_ENVELOPE || window.DESIGN_SYSTEM?.previewCharacterUrl) && window.CHAR_CONFIG) {
+    if (hasSpeakerVideo) {
+      buildSpeakerVideoPanel(stage, platCta);
+    } else if ((window.MOUTH_ENVELOPE || window.DESIGN_SYSTEM?.previewCharacterUrl) && window.CHAR_CONFIG) {
       const outroSc = screens.find((s) => s.cta_platform_outro || s.id === 'cta' || s.scene === 'Outro');
       const outroStart = outroSc ? Number(outroSc.start || 999999) : 999999;
       buildInlineCharacter(stage, window.CHAR_CONFIG, window.MOUTH_ENVELOPE, platCta, outroStart);
     }
   };
+
+  function buildSpeakerVideoPanel(stage, platCta) {
+    if (!hasSpeakerVideo) return;
+    const boxW = 1080;
+    const boxH = 500;
+    const panel = el(stage, 'div', 'abs speaker-video-panel', '', {
+      left: '0px',
+      top: '1420px',
+      width: `${boxW}px`,
+      height: `${boxH}px`,
+      background: '#808084',
+      overflow: 'hidden',
+      zIndex: 82,
+    });
+    panel.dataset.wizTarget = 'speaker-video';
+    el(panel, 'div', '', '', {
+      position: 'absolute',
+      inset: '0',
+      borderTop: '6px solid var(--card-border-color, #111111)',
+      boxSizing: 'border-box',
+      pointerEvents: 'none',
+      zIndex: 3,
+    });
+
+    if (window.__HEADLESS_RENDER__) {
+      panel.style.background = '#111116';
+      return;
+    }
+
+    const previewUrl = speakerVideoCfg.preview_url || speakerVideoCfg.image_url || '';
+    const videoUrl = (platCta && platCta.speaker_url) || speakerVideoCfg.main_url || '';
+
+    if (!videoUrl && previewUrl) {
+      const img = el(panel, 'img', '', '', {
+        position: 'absolute',
+        left: '0px',
+        top: '0px',
+        maxWidth: 'none',
+        maxHeight: 'none',
+        display: 'block',
+        zIndex: 1,
+      });
+      const applyImgRect = () => {
+        const sw = img.naturalWidth || speakerVideoCfg.src_width || boxW;
+        const sh = img.naturalHeight || speakerVideoCfg.src_height || boxH;
+        const r = computeCoverRect(boxW, boxH, sw, sh, speakerVideoCfg.zoom, speakerVideoCfg.pos_x, speakerVideoCfg.pos_y);
+        img.style.left = `${r.left.toFixed(1)}px`;
+        img.style.top = `${r.top.toFixed(1)}px`;
+        img.style.width = `${r.width.toFixed(1)}px`;
+        img.style.height = `${r.height.toFixed(1)}px`;
+      };
+      img.onload = applyImgRect;
+      img.src = previewUrl;
+      applyImgRect();
+      return;
+    }
+
+    if (!videoUrl || speakerVideoCfg.preview_only) {
+      el(panel, 'div', '', '', {
+        width: '100%',
+        height: '100%',
+        background: 'linear-gradient(180deg, #8A8B92 0%, #6D6E76 100%)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }).innerHTML = `
+        <svg width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.88)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 21a8 8 0 0 0-16 0"></path>
+          <circle cx="12" cy="8" r="4.5"></circle>
+        </svg>
+      `;
+      return;
+    }
+
+    panel.style.background = '#111116';
+    const vid = el(panel, 'video', '', '', {
+      position: 'absolute',
+      left: '0px',
+      top: '0px',
+      maxWidth: 'none',
+      maxHeight: 'none',
+      display: 'block',
+      pointerEvents: 'none',
+      zIndex: 1,
+    });
+    vid.muted = true;
+    vid.playsInline = true;
+    vid.preload = 'auto';
+    const applyVidRect = () => {
+      const sw = vid.videoWidth || speakerVideoCfg.src_width || boxW;
+      const sh = vid.videoHeight || speakerVideoCfg.src_height || boxH;
+      const r = computeCoverRect(boxW, boxH, sw, sh, speakerVideoCfg.zoom, speakerVideoCfg.pos_x, speakerVideoCfg.pos_y);
+      vid.style.left = `${r.left.toFixed(1)}px`;
+      vid.style.top = `${r.top.toFixed(1)}px`;
+      vid.style.width = `${r.width.toFixed(1)}px`;
+      vid.style.height = `${r.height.toFixed(1)}px`;
+    };
+    vid.addEventListener('loadedmetadata', applyVidRect);
+    vid.src = videoUrl;
+    applyVidRect();
+
+    let lastSeekReq = -1;
+    E.global((f) => {
+      if (vid.readyState < 1) return;
+      const dur = Number.isFinite(vid.duration) && vid.duration > 0 ? vid.duration : 9999;
+      const targetSec = Math.min(Math.max(0, dur - 0.04), Math.max(0, f / E.FPS));
+      if (window.__STILLS_MODE__) {
+        if (Math.abs(vid.currentTime - targetSec) > 0.015) {
+          vid.currentTime = targetSec;
+        }
+      } else if (!vid.seeking && Math.abs(vid.currentTime - targetSec) > 0.08 && Math.abs(lastSeekReq - targetSec) > 0.04) {
+        lastSeekReq = targetSec;
+        vid.currentTime = targetSec;
+      }
+    });
+  }
 })();

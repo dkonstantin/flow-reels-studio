@@ -256,6 +256,8 @@ export const SURFACE = {
     || Boolean(dsChar.portrait)
   ),
   previewCharacterUrl: (dsAny.preview_character_url as string) || "",
+  previewSpeakerVideo: (dsAny.preview_speaker_video as { enabled?: boolean; preview_only?: boolean; preview_url?: string; image_url?: string; zoom?: number; pos_x?: number; pos_y?: number } | undefined) || undefined,
+  speakerVideoDefaults: (dsAny.speaker_video_defaults as { zoom?: number; pos_x?: number; pos_y?: number } | undefined) || undefined,
   outroGlowColor: (dsBgStyle.outro_glow_color as string) || P.accent,
   outroGlowOpacity: Number(dsBgStyle.outro_glow_opacity ?? 0.08),
   cta: {

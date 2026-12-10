@@ -11,18 +11,27 @@ FINAL_OUT="${2:-out/final_reel.mp4}"
 CHAR_IN="${3:-out/character.mov}"
 VOICE_IN="${4:-voice.wav}"
 AUDIO_MIX_IN="${5:-}"
+SPEAKER_VID_IN="${6:-none}"
+SPEAKER_BORDER="${7:-#111111}"
 
 if [ ! -f "$VIDEO_IN" ]; then
   echo "Error: $VIDEO_IN not found!"
   exit 1
 fi
 
-HAS_CHAR=0
-if [ "$CHAR_IN" != "none" ] && [ -f "$CHAR_IN" ]; then
-  HAS_CHAR=1
+OVERLAY_IN=""
+OVERLAY_FILTER=""
+if [ "$SPEAKER_VID_IN" != "none" ] && [ -f "$SPEAKER_VID_IN" ]; then
+  BORDER_FF="0x${SPEAKER_BORDER#\#}"
+  OVERLAY_IN="$SPEAKER_VID_IN"
+  OVERLAY_FILTER="[0:v][1:v]overlay=0:1420:shortest=1,drawbox=x=0:y=1420:w=1080:h=6:color=${BORDER_FF}:t=fill[v]"
+  echo "[MUX] Found $SPEAKER_VID_IN -> Overlaying cropped speaker video at y=1420"
+elif [ "$CHAR_IN" != "none" ] && [ -f "$CHAR_IN" ]; then
+  OVERLAY_IN="$CHAR_IN"
+  OVERLAY_FILTER="[0:v][1:v]overlay=0:0:shortest=1[v]"
   echo "[MUX] Found $CHAR_IN -> Overlaying external 2D character"
 else
-  echo "[MUX] Fast path: no external character overlay (inline or disabled)"
+  echo "[MUX] Fast path: no external overlay (inline or disabled)"
 fi
 
 VIDEO_ENC_ARGS=(-c:v libx264 -preset fast -crf 18 -pix_fmt yuv420p)
@@ -34,10 +43,10 @@ fi
 
 if [ -n "$AUDIO_MIX_IN" ] && [ -f "$AUDIO_MIX_IN" ]; then
   echo "[MUX] Using pre-mixed audio track: $AUDIO_MIX_IN"
-  if [ "$HAS_CHAR" -eq 1 ]; then
+  if [ -n "$OVERLAY_IN" ]; then
     ffmpeg -y -v error \
-      -i "$VIDEO_IN" -i "$CHAR_IN" -i "$AUDIO_MIX_IN" \
-      -filter_complex "[0:v][1:v]overlay=0:0:shortest=1[v]" \
+      -i "$VIDEO_IN" -i "$OVERLAY_IN" -i "$AUDIO_MIX_IN" \
+      -filter_complex "$OVERLAY_FILTER" \
       -map "[v]" -map 2:a \
       "${VIDEO_ENC_ARGS[@]}" \
       -c:a aac -b:a 256k -movflags +faststart -shortest \
@@ -64,12 +73,12 @@ if [ -f "out/sfx.wav" ]; then
   HAS_SFX=1
 fi
 
-if [ "$HAS_CHAR" -eq 1 ]; then
+if [ -n "$OVERLAY_IN" ]; then
   if [ "$HAS_VOICE" -eq 1 ] && [ "$HAS_SFX" -eq 1 ]; then
     ffmpeg -y -v error \
-      -i "$VIDEO_IN" -i "$CHAR_IN" -i "$VOICE_IN" -i out/sfx.wav \
+      -i "$VIDEO_IN" -i "$OVERLAY_IN" -i "$VOICE_IN" -i out/sfx.wav \
       -filter_complex "
-        [0:v][1:v]overlay=0:0:shortest=1[v];
+        ${OVERLAY_FILTER};
         [2:a]volume=1.0[vo];
         [3:a]volume=0.35[sfx];
         [vo][sfx]amix=inputs=2:duration=first:dropout_transition=2:normalize=0[a]
@@ -80,16 +89,16 @@ if [ "$HAS_CHAR" -eq 1 ]; then
       "$FINAL_OUT"
   elif [ "$HAS_VOICE" -eq 1 ]; then
     ffmpeg -y -v error \
-      -i "$VIDEO_IN" -i "$CHAR_IN" -i "$VOICE_IN" \
-      -filter_complex "[0:v][1:v]overlay=0:0:shortest=1[v]" \
+      -i "$VIDEO_IN" -i "$OVERLAY_IN" -i "$VOICE_IN" \
+      -filter_complex "$OVERLAY_FILTER" \
       -map "[v]" -map 2:a \
       "${VIDEO_ENC_ARGS[@]}" \
       -c:a aac -b:a 256k -movflags +faststart -shortest \
       "$FINAL_OUT"
   else
     ffmpeg -y -v error \
-      -i "$VIDEO_IN" -i "$CHAR_IN" \
-      -filter_complex "[0:v][1:v]overlay=0:0:shortest=1[v]" \
+      -i "$VIDEO_IN" -i "$OVERLAY_IN" \
+      -filter_complex "$OVERLAY_FILTER" \
       -map "[v]" \
       "${VIDEO_ENC_ARGS[@]}" -movflags +faststart \
       "$FINAL_OUT"

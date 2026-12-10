@@ -762,7 +762,8 @@ function cardBounds(scene, index, localFrame) {
   if (!card || localFrame < (card.at ?? index * 14)) return null;
   if (scene.cta_platform_outro) {
     if (rail) return frameBox(80, 475, 560, 230, true);
-    return frameBox(120, Number(scene.card_y || 955) - 195, 840, 390, false);
+    const defaultOutroY = map?.speakerVideo?.enabled ? 810 : 955;
+    return frameBox(120, Number(scene.card_y || defaultOutroY) - 195, 840, 390, false);
   }
   const liveCard = findLiveCardNode(map.screens.indexOf(scene), index);
   const liveBounds = liveCard && reviewPreviewBox(liveCard.wrap.getBoundingClientRect());
@@ -776,8 +777,9 @@ function cardBounds(scene, index, localFrame) {
   const slot = slots?.[Math.min(index, slots.length - 1)] || {x: 0, y: 0, w: 1, h: 1};
 
   const tactileLayout = map?.tactileLayout;
+  const tactileTop = map?.speakerVideo?.enabled ? 534 : 554;
   const [x, y, w, h, gap] = rail ? [158, 450, 491, 516, 7] : [
-    tactileLayout?.left ?? 90, 554,
+    tactileLayout?.left ?? 90, tactileTop,
     tactileLayout ? 1080 - tactileLayout.left - tactileLayout.right : 885,
     716, (tactileLayout?.gap ?? 24) / 2
   ];
@@ -3198,6 +3200,7 @@ async function selectReel(newSlug, refresh = false, snapshot) {
   if (!refresh) {
     map = null;
     el('platformSwitcher').hidden = true;
+    syncSpeakerCropBar(curData);
     el('finalActionsBox').hidden = true;
     el('status').textContent = '';
     const hasCurMedia = Boolean(curData?.media?.instagram || curData?.media?.other);
@@ -3257,6 +3260,7 @@ async function selectReel(newSlug, refresh = false, snapshot) {
     if (request !== reelSelection || slug !== newSlug || (refresh && (pending || start))) return;
     mediaSnapshot = nextSnapshot;
     if (release.title) el('releaseName').textContent = release.title;
+    syncSpeakerCropBar(release, curData);
 
     if (release.notReady || !release.hasVideo) {
       map = release;
@@ -5416,6 +5420,8 @@ async function init() {
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       if (canvasEyedropperActive) { stopCanvasEyedropper(); return; }
+      const scModal = el('speakerCropModal');
+      if (scModal && !scModal.hidden) { scModal.querySelector('#scModalCloseBtn')?.click(); return; }
       const errModal = el('errorModal');
       if (errModal && !errModal.hidden) { errModal.hidden = true; return; }
       const delModal = el('deleteModal');
@@ -5447,6 +5453,7 @@ async function init() {
   initCoverPlayer();
   initCoverWorkflow();
   initCardEditor();
+  initSpeakerCropModal();
   initErrorModal();
   initTelegramSender();
   initDeleteModal();
@@ -5466,6 +5473,147 @@ async function init() {
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) refreshProduction();
   });
+}
+
+let scWidget = null;
+let scSceneKind = 'content';
+
+function syncSpeakerCropBar(releaseObj, curDataObj) {
+  const bar = el('speakerCropBar');
+  if (!bar) return;
+  const sv = releaseObj?.speakerVideo || curDataObj?.speakerVideo || map?.speakerVideo;
+  const isBusy = ['queued', 'running'].includes((curDataObj || allReels.find(r => r.slug === slug))?.activity?.status);
+  bar.hidden = !(sv && sv.enabled) || !slug;
+  const btn = el('openSpeakerCropBtn');
+  if (btn) btn.disabled = Boolean(isBusy);
+}
+
+function initSpeakerCropModal() {
+  const modal = el('speakerCropModal');
+  const openBtn = el('openSpeakerCropBtn');
+  if (!modal || !openBtn || !window.FlowSpeakerCropper) return;
+
+  const setScStatus = (msg = '', isInfo = false) => {
+    const out = el('scStatus');
+    if (!out) return;
+    out.textContent = msg;
+    out.classList.toggle('is-info', Boolean(msg && isInfo));
+  };
+
+  const closeScModal = () => {
+    scWidget?.destroy();
+    scWidget = null;
+    modal.hidden = true;
+  };
+
+  const getActiveSv = () => {
+    const cur = allReels.find(r => r.slug === slug);
+    return map?.speakerVideo || cur?.speakerVideo || { zoom: 1.0, pos_x: 50, pos_y: 22 };
+  };
+
+  openBtn.addEventListener('click', async () => {
+    if (!slug) return;
+    const cur = allReels.find(r => r.slug === slug);
+    const sv = getActiveSv();
+    const tpl = map?.format || cur?.format || 'tactile';
+    const videoUrl = map?.speakerVideoUrl || cur?.speakerVideoUrl || `/result/speaker-video/${encodeURIComponent(slug)}`;
+    scSceneKind = 'content';
+    el('scSceneBtns')?.querySelectorAll('[data-sc-scene]').forEach(b => {
+      b.classList.toggle('active', b.dataset.scScene === 'content');
+    });
+    setScStatus('');
+    modal.hidden = false;
+
+    scWidget?.destroy();
+    scWidget = window.FlowSpeakerCropper.createCropWidget({
+      stageHost: el('scStageHost'),
+      playBtn: el('scPlayBtn'),
+      scrubEl: el('scScrub'),
+      timeEl: el('scTime'),
+      muteBtn: el('scMuteBtn'),
+      zoomInput: el('scZoomRange'),
+      zoomValEl: el('scZoomVal'),
+      posYInput: el('scPosYRange'),
+      posYValEl: el('scPosYVal'),
+      posXInput: el('scPosXRange'),
+      posXValEl: el('scPosXVal'),
+    });
+    scWidget.setCrop({ zoom: sv.zoom ?? 1, pos_x: sv.pos_x ?? 50, pos_y: sv.pos_y ?? 22 }, false);
+    scWidget.setVideoSource(videoUrl, { width: sv.src_width || 1080, height: sv.src_height || 1920 });
+
+    let dsTokens = {};
+    try {
+      const r = await fetch('/api/tokens');
+      if (r.ok) dsTokens = await r.json();
+    } catch {}
+    scWidget.loadTemplatePreview({
+      template: tpl,
+      sceneKind: 'content',
+      bg: dsTokens?.preview_background || 'paper',
+      tokens: dsTokens,
+    });
+  });
+
+  el('scModalCloseBtn')?.addEventListener('click', closeScModal);
+  modal.addEventListener('click', e => { if (e.target === modal) closeScModal(); });
+
+  el('scSceneBtns')?.addEventListener('click', e => {
+    const btn = e.target.closest('[data-sc-scene]');
+    if (!btn || !scWidget) return;
+    scSceneKind = btn.dataset.scScene === 'cta' ? 'cta' : 'content';
+    el('scSceneBtns')?.querySelectorAll('[data-sc-scene]').forEach(b => {
+      b.classList.toggle('active', b.dataset.scScene === scSceneKind);
+    });
+    scWidget.setSceneKind(scSceneKind);
+  });
+
+  document.querySelectorAll('#speakerCropModal [data-sc-py]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      scWidget?.setCrop({ pos_y: Number(btn.dataset.scPy) }, true);
+    });
+  });
+
+  el('scResetBtn')?.addEventListener('click', () => {
+    scWidget?.setCrop({ zoom: 1.0, pos_x: 50, pos_y: 22 }, true);
+  });
+
+  const submitCrop = async (shouldRender) => {
+    if (!slug || !scWidget) return;
+    const b1 = el('scSaveOnlyBtn');
+    const b2 = el('scSaveRenderBtn');
+    if (b1) b1.disabled = true;
+    if (b2) b2.disabled = true;
+    setScStatus(shouldRender ? 'Сохраняем и запускаем пересборку…' : 'Сохраняем кадрирование…', true);
+    try {
+      const crop = scWidget.getCrop();
+      const resp = await fetch(`/api/speaker-video/${encodeURIComponent(slug)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...crop, render: shouldRender }),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) throw Error(data.error || 'Не удалось сохранить кадрирование');
+      if (map) map.speakerVideo = data.speakerVideo;
+      const row = allReels.find(r => r.slug === slug);
+      if (row) row.speakerVideo = data.speakerVideo;
+      if (shouldRender) {
+        closeScModal();
+        await refreshProduction();
+        await selectReel(slug, true);
+      } else {
+        setScStatus('Кадрирование сохранено.', true);
+        await refreshProduction();
+      }
+    } catch (err) {
+      setScStatus(err.message);
+    } finally {
+      if (b1) b1.disabled = false;
+      if (b2) b2.disabled = false;
+    }
+  };
+
+  el('scSaveOnlyBtn')?.addEventListener('click', () => submitCrop(false));
+  el('scSaveRenderBtn')?.addEventListener('click', () => submitCrop(true));
 }
 
 window.flowOnReelCreated = async newSlug => {

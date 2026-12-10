@@ -8,8 +8,8 @@
   <link rel="stylesheet" href="client.css?v=20261121_03">
   <link rel="stylesheet" href="studio.css?v=20261121_03">
   <link rel="stylesheet" href="/studio-header.css?v=20261123_01">
-  <link rel="stylesheet" href="review.css?v=20261209_02">
-  <link rel="stylesheet" href="/new_reel_wizard.css?v=20261209_01">
+  <link rel="stylesheet" href="review.css?v=20261210_02">
+  <link rel="stylesheet" href="/new_reel_wizard.css?v=20261210_02">
 </head>
 <body class="review-page">
   <header class="studio-header">
@@ -217,6 +217,17 @@
         <button type="button" class="platform-btn active" data-platform="instagram" aria-label="Instagram">INST</button>
         <button type="button" class="platform-btn" data-platform="other" title="Универсальная версия для YouTube Shorts и TikTok">ОСТАЛЬНЫЕ</button>
         <button type="button" class="platform-btn" data-platform="clean" title="Чистая версия без призыва к действию (без CTA)" hidden>БЕЗ CTA</button>
+      </div>
+
+      <!-- Кадрирование реального видео спикера (если ролик создан в видео-режиме) -->
+      <div class="speaker-crop-bar" id="speakerCropBar" hidden>
+        <button type="button" class="btn-speaker-crop" id="openSpeakerCropBtn">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 2v14a2 2 0 0 0 2 2h14"/>
+            <path d="M18 22V8a2 2 0 0 0-2-2H2"/>
+          </svg>
+          <span>Кадрировать видео</span>
+        </button>
       </div>
 
       <!-- Баннер ошибки последнего этапа с быстрым копированием лога для агента -->
@@ -553,9 +564,10 @@
 
   <script src="release_player.js?v=20261121_03" defer></script>
   <script src="/stage-sound.js?v=20261123_01" defer></script>
-  <script src="review.js?v=20261209_02" defer></script>
+  <script src="/speaker_crop_widget.js?v=20261210_02" defer></script>
+  <script src="review.js?v=20261210_02" defer></script>
   <script src="/preset_preview.js?v=20261201_02" defer></script>
-  <script src="/new_reel_wizard.js?v=20261209_02" defer></script>
+  <script src="/new_reel_wizard.js?v=20261210_02" defer></script>
   <script>
     // Железный перехватчик: убирает любой текст из кнопок play/playRelease
     (function() {
@@ -721,18 +733,50 @@
       <div class="nrw-progress-block" id="nrwProgressBlock">
         <div class="nrw-bar"><div class="nrw-bar-fill" id="nrwBarFill" style="width:17%"></div></div>
         <nav class="nrw-steps" id="nrwStepsNav" aria-label="Этапы создания ролика">
-          <button type="button" class="nrw-step-tab active" data-step="1"><span class="nrw-step-num">1</span><span>Название</span></button>
-          <button type="button" class="nrw-step-tab" data-step="2"><span class="nrw-step-num">2</span><span>Персонаж</span></button>
-          <button type="button" class="nrw-step-tab" data-step="3"><span class="nrw-step-num">3</span><span>Фон</span></button>
-          <button type="button" class="nrw-step-tab" data-step="4"><span class="nrw-step-num">4</span><span>GIF</span></button>
-          <button type="button" class="nrw-step-tab" data-step="5"><span class="nrw-step-num">5</span><span>Озвучка</span></button>
-          <button type="button" class="nrw-step-tab" data-step="6"><span class="nrw-step-num">6</span><span>Описания</span></button>
+          <button type="button" class="nrw-step-tab active" data-step="format"><span class="nrw-step-num">1</span><span>Формат</span></button>
+          <button type="button" class="nrw-step-tab" data-step="1"><span class="nrw-step-num">2</span><span>Название</span></button>
+          <button type="button" class="nrw-step-tab" data-step="2"><span class="nrw-step-num">3</span><span>Персонаж</span></button>
+          <button type="button" class="nrw-step-tab" data-step="3"><span class="nrw-step-num">4</span><span>Фон</span></button>
+          <button type="button" class="nrw-step-tab" data-step="4"><span class="nrw-step-num">5</span><span>GIF</span></button>
+          <button type="button" class="nrw-step-tab" data-step="5"><span class="nrw-step-num">6</span><span>Озвучка</span></button>
+          <button type="button" class="nrw-step-tab" data-step="6"><span class="nrw-step-num">7</span><span>Описания</span></button>
         </nav>
       </div>
 
       <div class="nrw-body">
-        <!-- Шаг 1: Название и шаблон -->
-        <div class="nrw-pane" data-pane="1">
+        <!-- Шаг 1: Выбор формата выпуска (2 карточки) -->
+        <div class="nrw-pane" data-pane="format">
+          <div class="nrw-source-grid is-hero" id="nrwSourceModeCards">
+            <button type="button" class="nrw-source-card active" data-smode="character">
+              <span class="nrw-fmt-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                  <line x1="12" y1="19" x2="12" y2="22"/>
+                </svg>
+              </span>
+              <span class="nrw-fmt-text">
+                <strong>Озвучка и персонаж</strong>
+                <small>Текст или готовое аудио + анимированный 2D-персонаж</small>
+              </span>
+            </button>
+            <button type="button" class="nrw-source-card" data-smode="video">
+              <span class="nrw-fmt-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="5" width="14" height="14" rx="2.5"/>
+                  <polygon points="16 10 22 7 22 17 16 14 16 10"/>
+                </svg>
+              </span>
+              <span class="nrw-fmt-text">
+                <strong>Реальное видео</strong>
+                <small>Ваше видео со спикером в кадре, звук берётся из записи</small>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Шаг 2: Название и шаблон -->
+        <div class="nrw-pane" data-pane="1" hidden>
           <label class="nrw-field">
             <span>Название</span>
             <input type="text" id="nrwTitle" class="nrw-title-input" maxlength="160" placeholder="Почему промпты не работают">
@@ -756,7 +800,7 @@
                 </span>
                 <span class="nrw-fmt-text">
                   <strong>Стандартный 2D</strong>
-                  <small>Бенто-карточки</small>
+                  <small id="nrwFmtSmallTactile">Бенто-карточки</small>
                 </span>
               </button>
               <button type="button" class="nrw-format-card" data-fmt="explainer">
@@ -771,7 +815,7 @@
                 </span>
                 <span class="nrw-fmt-text">
                   <strong>2D этапы</strong>
-                  <small>Рельсы слева</small>
+                  <small id="nrwFmtSmallExplainer">Рельсы слева</small>
                 </span>
               </button>
             </div>
@@ -788,6 +832,118 @@
               <div class="nrw-preset-grid" id="nrwPresetGrid"></div>
             </div>
           </details>
+        </div>
+
+        <!-- Шаг 2 (видео-режим): Загрузка видео -->
+        <div class="nrw-pane" data-pane="video" hidden>
+          <label class="nrw-dropzone nrw-video-dropzone" id="nrwVideoDropzone">
+            <input type="file" id="nrwMainVideoInput" accept="video/*,.mp4,.mov,.m4v,.webm,.mkv">
+            <strong id="nrwMainVideoLabel">Основное видео со звуком речи</strong>
+            <span id="nrwMainVideoMeta">MP4, MOV, M4V, WEBM · до 500 МБ · звук будет извлечён автоматически</span>
+          </label>
+
+          <label class="nrw-field">
+            <span>Текст или тезисы речи (по желанию)</span>
+            <textarea id="nrwVideoScript" class="nrw-script-area is-compact" rows="2" placeholder="По желанию: вставьте текст видео или оставьте пустым…"></textarea>
+          </label>
+
+          <details class="nrw-cta-details" id="nrwVideoCtaDetails">
+            <summary><span>Видео призыва к действию CTA (по желанию)</span></summary>
+            <p class="nrw-cta-hint">Если концовка уже записана в основном видео, оставьте оба слота пустыми. Либо загрузите отдельные концовки для Instagram и YouTube / TikTok.</p>
+            <div class="nrw-cta-grid nrw-cta-grid-2">
+              <div class="nrw-cta-card">
+                <div class="nrw-cta-card-head">
+                  <span class="nrw-cta-title">Instagram Reels</span>
+                  <div class="nrw-cta-file-actions">
+                    <label class="nrw-cta-pick" id="nrwVideoIgCtaPick">
+                      <input type="file" id="nrwVideoIgCtaInput" accept="video/*,.mp4,.mov,.m4v,.webm,.mkv" hidden>
+                      <span id="nrwVideoIgCtaLabel">Выбрать видео</span>
+                    </label>
+                    <button type="button" class="nrw-cta-clear" id="nrwVideoIgCtaClear" aria-label="Удалить видео Instagram" hidden>
+                      <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+                <input type="text" id="nrwVideoIgCtaTarget" class="nrw-cta-target" maxlength="100" placeholder="На экране: слово (напр. ГАЙД)">
+              </div>
+
+              <div class="nrw-cta-card">
+                <div class="nrw-cta-card-head">
+                  <span class="nrw-cta-title">YouTube и TikTok</span>
+                  <div class="nrw-cta-file-actions">
+                    <label class="nrw-cta-pick" id="nrwVideoOtherCtaPick">
+                      <input type="file" id="nrwVideoOtherCtaInput" accept="video/*,.mp4,.mov,.m4v,.webm,.mkv" hidden>
+                      <span id="nrwVideoOtherCtaLabel">Выбрать видео</span>
+                    </label>
+                    <button type="button" class="nrw-cta-clear" id="nrwVideoOtherCtaClear" aria-label="Удалить видео для YouTube и TikTok" hidden>
+                      <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+                <input type="text" id="nrwVideoOtherCtaTarget" class="nrw-cta-target" maxlength="120" placeholder="На экране: ссылка или @бот">
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <!-- Шаг 4 (видео-режим): Кадрирование прямо в шаблоне -->
+        <div class="nrw-pane" data-pane="crop" hidden>
+          <div class="nrw-crop-layout">
+            <div class="nrw-crop-preview-col">
+              <div class="nrw-crop-stage-host" id="nrwCropStage"></div>
+              <div class="nrw-crop-playback">
+                <button type="button" class="nrw-icon-btn" id="nrwCropPlayBtn" aria-label="Воспроизвести" title="Воспроизвести"></button>
+                <input type="range" id="nrwCropScrub" min="0" max="10" step="0.03" value="0" aria-label="Позиция в видео">
+                <span class="nrw-crop-clock" id="nrwCropTime">0:00 / 0:00</span>
+                <button type="button" class="nrw-icon-btn" id="nrwCropMuteBtn" aria-label="Включить звук" title="Включить звук"></button>
+              </div>
+            </div>
+            <div class="nrw-crop-controls-col">
+              <div class="nrw-seg-row is-compact" id="nrwCropSceneBtns">
+                <button type="button" class="nrw-seg-btn active" data-crop-scene="content">Сцена</button>
+                <button type="button" class="nrw-seg-btn" data-crop-scene="cta">Финал CTA</button>
+              </div>
+
+              <div class="nrw-crop-sliders">
+                <div class="nrw-crop-slider-row">
+                  <div class="nrw-label-row">
+                    <span>Вертикаль</span>
+                    <strong id="nrwCropPosYVal">22%</strong>
+                  </div>
+                  <input type="range" id="nrwCropPosY" min="0" max="100" step="0.5" value="22">
+                </div>
+
+                <div class="nrw-crop-slider-row">
+                  <div class="nrw-label-row">
+                    <span>Масштаб</span>
+                    <strong id="nrwCropZoomVal">1.00x</strong>
+                  </div>
+                  <input type="range" id="nrwCropZoom" min="1" max="3" step="0.02" value="1">
+                </div>
+
+                <div class="nrw-crop-slider-row">
+                  <div class="nrw-label-row">
+                    <span>Горизонталь</span>
+                    <strong id="nrwCropPosXVal">50%</strong>
+                  </div>
+                  <input type="range" id="nrwCropPosX" min="0" max="100" step="0.5" value="50">
+                </div>
+              </div>
+
+              <div class="nrw-crop-presets">
+                <button type="button" class="nrw-preset-pill" data-crop-py="12">Выше (голова)</button>
+                <button type="button" class="nrw-preset-pill" data-crop-py="22">Портрет (22%)</button>
+                <button type="button" class="nrw-preset-pill" data-crop-py="50">Центр</button>
+                <button type="button" class="nrw-preset-pill is-reset" id="nrwCropResetBtn">Сброс</button>
+              </div>
+            </div>
+          </div>
         </div>
 
         <!-- Шаг 2: Персонаж -->
@@ -1040,6 +1196,7 @@
             <div class="nrw-result-actions">
               <button type="button" class="nrw-btn-primary" id="nrwCopyPromptBtn">Скопировать промпт</button>
               <button type="button" class="nrw-btn-secondary" id="nrwAutoVoiceBtn" hidden>Озвучить сейчас</button>
+              <button type="button" class="nrw-btn-secondary" id="nrwAutoMaterialsBtn" hidden>Подготовить сцены сейчас</button>
               <button type="button" class="nrw-btn-secondary" id="nrwOpenReelBtn">Открыть</button>
             </div>
             <output id="nrwResultStatus" class="nrw-status" role="status"></output>
@@ -1055,6 +1212,79 @@
           <button type="button" class="nrw-btn-secondary" id="nrwSkipDescBtn" hidden>Создать сразу</button>
           <button type="button" class="nrw-btn-primary" id="nrwNextBtn">Далее</button>
           <button type="button" class="nrw-btn-primary" id="nrwCreateBtn" hidden>Создать ролик</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Пост-черновиковое кадрирование видео спикера -->
+  <div class="modal-backdrop" id="speakerCropModal" hidden>
+    <div class="modal-box nrw-modal is-wide" role="dialog" aria-modal="true" aria-labelledby="scModalTitle">
+      <div class="nrw-head">
+        <div>
+          <span class="nrw-kicker">Кадрирование видео</span>
+          <h2 id="scModalTitle">Положение спикера в шаблоне</h2>
+        </div>
+        <button type="button" class="nrw-close" id="scModalCloseBtn" aria-label="Закрыть">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="nrw-body">
+        <div class="nrw-crop-layout">
+          <div class="nrw-crop-preview-col">
+            <div class="nrw-crop-stage-host" id="scStageHost"></div>
+            <div class="nrw-crop-playback">
+              <button type="button" class="nrw-icon-btn" id="scPlayBtn" aria-label="Воспроизвести" title="Воспроизвести"></button>
+              <input type="range" id="scScrub" min="0" max="10" step="0.03" value="0" aria-label="Позиция в видео">
+              <span class="nrw-crop-clock" id="scTime">0:00 / 0:00</span>
+              <button type="button" class="nrw-icon-btn" id="scMuteBtn" aria-label="Включить звук" title="Включить звук"></button>
+            </div>
+          </div>
+          <div class="nrw-crop-controls-col">
+            <div class="nrw-seg-row is-compact" id="scSceneBtns">
+              <button type="button" class="nrw-seg-btn active" data-sc-scene="content">Сцена</button>
+              <button type="button" class="nrw-seg-btn" data-sc-scene="cta">Финал CTA</button>
+            </div>
+            <div class="nrw-crop-sliders">
+              <div class="nrw-crop-slider-row">
+                <div class="nrw-label-row">
+                  <span>Вертикаль</span>
+                  <strong id="scPosYVal">22%</strong>
+                </div>
+                <input type="range" id="scPosYRange" min="0" max="100" step="0.5" value="22">
+              </div>
+              <div class="nrw-crop-slider-row">
+                <div class="nrw-label-row">
+                  <span>Масштаб</span>
+                  <strong id="scZoomVal">1.00x</strong>
+                </div>
+                <input type="range" id="scZoomRange" min="1" max="3" step="0.02" value="1">
+              </div>
+              <div class="nrw-crop-slider-row">
+                <div class="nrw-label-row">
+                  <span>Горизонталь</span>
+                  <strong id="scPosXVal">50%</strong>
+                </div>
+                <input type="range" id="scPosXRange" min="0" max="100" step="0.5" value="50">
+              </div>
+            </div>
+            <div class="nrw-crop-presets">
+              <button type="button" class="nrw-preset-pill" data-sc-py="12">Выше (голова)</button>
+              <button type="button" class="nrw-preset-pill" data-sc-py="22">Портрет (22%)</button>
+              <button type="button" class="nrw-preset-pill" data-sc-py="50">Центр</button>
+              <button type="button" class="nrw-preset-pill is-reset" id="scResetBtn">Сброс</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <output id="scStatus" class="nrw-status nrw-status-banner" role="status"></output>
+      <div class="nrw-footer">
+        <button type="button" class="nrw-btn-secondary" id="scSaveOnlyBtn">Сохранить</button>
+        <div class="nrw-footer-actions">
+          <button type="button" class="nrw-btn-primary" id="scSaveRenderBtn">Сохранить и пересобрать видео</button>
         </div>
       </div>
     </div>
