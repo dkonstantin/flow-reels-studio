@@ -164,22 +164,32 @@
       sticker.img.style.objectFit = 'contain';
     }
 
+    const screenKey = bg === 'red' || bg === 'alert' ? 'alert' : bg === 'dark' ? 'dark' : 'paper';
+    const shCfg = getScreenShadowCfg(bg);
     sticker.card.dataset.wizTarget = 'card';
     sticker.card.dataset.cardKind = isVideo ? 'video' : (isImage ? 'image' : 'gif');
-    sticker.card.dataset.wizBg = bg === 'red' || bg === 'alert' ? 'alert' : bg === 'dark' ? 'dark' : 'paper';
+    sticker.card.dataset.wizBg = screenKey;
     sticker.card.style.borderRadius = 'var(--media-radius)';
     sticker.shadow.style.borderRadius = 'var(--media-radius)';
+    applyShadowLayout(sticker.shadow, box.w, box.h, shCfg.style);
+    if (shCfg.style === 'soft' || shCfg.style === 'none' || shCfg.style === 'glow') {
+      sticker.card.style.boxShadow = '';
+    }
     sticker.card.style.border = 'var(--card-border-width, 4px) solid var(--card-border-color, #111111)';
     if (bg === 'dark') {
-      sticker.card.style.boxShadow = '0 22px 54px rgba(0,0,0,0.45)';
+      if (shCfg.style === 'halftone' || shCfg.style === 'hard') {
+        sticker.card.style.boxShadow = '0 22px 54px rgba(0,0,0,0.45)';
+      }
       sticker.shadow.classList.add('dark');
     }
 
     if (card.badge) {
+      const mBadgeCfg = getScreenBadgeCfg(bg, Boolean(card.accent));
       const badge = el(sticker.card, 'div', 'bebas-bold card-badge', escapeHtml(card.badge), {
         position: 'absolute', left: '16px', right: '16px', bottom: '12px',
-        background: 'var(--badge-fill)',
-        color: 'var(--badge-ink)', fontSize: '36px', textAlign: 'center',
+        background: mBadgeCfg.fill || 'var(--badge-fill)',
+        color: mBadgeCfg.ink || (mBadgeCfg.fill ? clickTextColor(mBadgeCfg.fill, bg) : 'var(--badge-ink)'),
+        fontSize: '36px', textAlign: 'center',
         borderRadius: 'var(--badge-radius)', padding: '4px 12px', letterSpacing: '1.5px',
       });
       sticker.badgeEl = badge;
@@ -187,9 +197,8 @@
     return { kind: isVideo ? 'video' : (isImage ? 'image' : 'gif'), obj: sticker, anchor: sticker.anchor, card: sticker.card, box };
   }
 
-  function resolveBadgeStyle(badgeBg, badgeFg, isDarkTheme, isHighlight, solidOverride) {
+  function resolveBadgeStyle(badgeBg, badgeFg, isDarkTheme, isHighlight, solidOverride, customInk = '') {
     const mode = surface.badge_style || 'solid';
-    const customInk = surface.badge_ink || '';
     const darkHighlightInk = backgrounds.dark?.accent_card_ink
       || clickTextColor(backgrounds.dark?.accent_card || highlight, 'dark');
     const accentFg = (isDarkTheme && !isHighlight) ? highlight : (isHighlight ? highlight : getAccent());
@@ -255,8 +264,79 @@
     return c1;
   }
 
+  function getScreenKey(bg) {
+    return (bg === 'red' || bg === 'alert') ? 'alert' : (bg === 'dark' ? 'dark' : 'paper');
+  }
+
+  function getScreenShadowCfg(bg) {
+    const key = getScreenKey(bg);
+    const scBucket = backgrounds[key] || {};
+    const style = scBucket.shadow_style || surface.shadow_style || 'halftone';
+    const glowColor = scBucket.shadow_glow_color || surface.shadow_glow_color || getAccent();
+    const glowOpacity = scBucket.shadow_glow_opacity != null
+      ? Number(scBucket.shadow_glow_opacity)
+      : (surface.shadow_glow_opacity != null ? Number(surface.shadow_glow_opacity) : 0.45);
+    const softBlur = scBucket.soft_shadow_blur != null
+      ? Math.max(2, Math.min(60, Number(scBucket.soft_shadow_blur)))
+      : (surface.soft_shadow_blur != null ? Math.max(2, Math.min(60, Number(surface.soft_shadow_blur))) : 20);
+    const softOpacity = scBucket.soft_shadow_opacity != null
+      ? Math.max(0.04, Math.min(0.8, Number(scBucket.soft_shadow_opacity)))
+      : (surface.soft_shadow_opacity != null ? Math.max(0.04, Math.min(0.8, Number(surface.soft_shadow_opacity))) : 0.20);
+    return { key, style, glowColor, glowOpacity, softBlur, softOpacity };
+  }
+
+  const hasPerScreenBadgeFill = ['paper', 'dark', 'alert'].some((k) =>
+    Boolean(backgrounds[k]?.badge_fill || backgrounds[k]?.accent_badge_fill));
+  const hasPerScreenBadgeInk = ['paper', 'dark', 'alert'].some((k) =>
+    Boolean(backgrounds[k]?.badge_ink || backgrounds[k]?.accent_badge_ink));
+
+  const hasPerScreenArrowColor = ['paper', 'dark', 'alert'].some((k) => Boolean(backgrounds[k]?.arrow_color));
+  const hasPerScreenKpiColor = ['paper', 'dark', 'alert'].some((k) => Boolean(backgrounds[k]?.kpi_color));
+  const hasPerScreenLetteringColor = ['paper', 'dark', 'alert'].some((k) => Boolean(backgrounds[k]?.lettering_color));
+  const hasPerScreenBorderColor = ['paper', 'dark', 'alert'].some((k) => Boolean(backgrounds[k]?.border_color));
+
+  function getScreenBorderColor(bg) {
+    const key = getScreenKey(bg);
+    const scBucket = backgrounds[key] || {};
+    if (scBucket.border_color) return scBucket.border_color;
+    if (!hasPerScreenBorderColor && surface.border_color) return surface.border_color;
+    if (surface.card_surface === 'glass') {
+      if (key === 'dark') return 'rgba(255,255,255,0.22)';
+      if (key === 'alert') return 'rgba(255,255,255,0.28)';
+      return '#111111';
+    }
+    return key === 'dark' ? 'rgba(255,255,255,0.22)' : '#111111';
+  }
+
+  function getScreenBadgeCfg(bg, isAccent) {
+    const key = getScreenKey(bg);
+    const scBucket = backgrounds[key] || {};
+    const fill = isAccent
+      ? (scBucket.accent_badge_fill || (!hasPerScreenBadgeFill ? surface.badge_fill : '') || '')
+      : (scBucket.badge_fill || (!hasPerScreenBadgeFill ? surface.badge_fill : '') || '');
+    const ink = isAccent
+      ? (scBucket.accent_badge_ink || (!hasPerScreenBadgeInk ? surface.badge_ink : '') || '')
+      : (scBucket.badge_ink || (!hasPerScreenBadgeInk ? surface.badge_ink : '') || '');
+    return { key, fill, ink };
+  }
+
+  function applyShadowLayout(shadowEl, w, h, shadowStyle) {
+    if (!shadowEl) return;
+    if (shadowStyle === 'soft' || shadowStyle === 'glow') {
+      shadowEl.style.left = (-w / 2) + 'px';
+      shadowEl.style.top = (-h / 2) + 'px';
+    } else {
+      const baseOff = Number(surface.halftone_offset || 0);
+      const off = baseOff > 0 ? baseOff : (shadowStyle === 'hard' ? 14 : 18);
+      shadowEl.style.left = (-w / 2 + off) + 'px';
+      shadowEl.style.top = (-h / 2 + off) + 'px';
+    }
+  }
+
   function buildCodeCardNode(parent, box, card, bg, idx, total, hasCursorClick) {
     const { anchor, card: cardEl, shadow } = C.htCard(parent, box.x, box.y, box.w, box.h, 'card');
+    const shCfg = getScreenShadowCfg(bg);
+    applyShadowLayout(shadow, box.w, box.h, shCfg.style);
     const isDarkTheme = bg === 'dark';
     const isRedTheme = bg === 'red' || bg === 'alert';
     const isGlass = surface.card_surface === 'glass';
@@ -288,11 +368,11 @@
         ? 'var(--card-border-width, 2px) solid var(--card-border-color, rgba(255,255,255,0.18))'
         : 'var(--card-border-width, 4px) solid var(--card-border-color, #111111)';
       cardEl.style.color = isHighlight
-        ? (backgrounds.dark?.accent_card_ink || (backgrounds.dark?.accent_card ? clickTextColor(darkAccentBg, bg) : (backgrounds.paper?.ink || '#111111')))
+        ? (backgrounds.dark?.accent_card_ink || clickTextColor(darkAccentBg, bg))
         : (backgrounds.dark?.card_ink || '#FFFFFF');
       shadow.classList.add('dark');
     } else if (isRedTheme) {
-      const alertNormalBg = backgrounds.alert?.card || backgrounds.paper?.card || '#FFFFFF';
+      const alertNormalBg = backgrounds.alert?.card || '#FFFFFF';
       const alertAccentBg = backgrounds.alert?.accent_card || '#111111';
       const alertGradTo = backgrounds.alert?.card_grad_to;
       const alertAccentGradTo = backgrounds.alert?.accent_card_grad_to;
@@ -306,8 +386,8 @@
       cardEl.style.background = baseBg;
       cardEl.style.border = isGlass && !isHighlight ? 'var(--card-border-width, 2px) solid var(--card-border-color, rgba(255,255,255,0.28))' : 'var(--card-border-width, 4px) solid var(--card-border-color, #111111)';
       cardEl.style.color = isHighlight
-        ? (backgrounds.alert?.accent_card_ink || (backgrounds.alert?.accent_card ? clickTextColor(alertAccentBg, bg) : '#FFFFFF'))
-        : (backgrounds.alert?.card_ink || (isGlass ? '#FFFFFF' : (backgrounds.paper?.ink || '#111111')));
+        ? (backgrounds.alert?.accent_card_ink || clickTextColor(alertAccentBg, bg))
+        : (backgrounds.alert?.card_ink || (isGlass ? '#FFFFFF' : clickTextColor(alertNormalBg, bg)));
     } else {
       const paperNormalBg = backgrounds.paper?.card || '#FFFFFF';
       const paperAccentBg = backgrounds.paper?.accent_card || backgrounds.dark?.card || '#141416';
@@ -323,8 +403,8 @@
       cardEl.style.background = baseBg;
       cardEl.style.border = 'var(--card-border-width, 4px) solid var(--card-border-color, #111111)';
       cardEl.style.color = isHighlight
-        ? (backgrounds.paper?.accent_card_ink || (backgrounds.paper?.accent_card ? clickTextColor(paperAccentBg, bg) : '#FFFFFF'))
-        : (backgrounds.paper?.card_ink || backgrounds.paper?.ink || '#111111');
+        ? (backgrounds.paper?.accent_card_ink || clickTextColor(paperAccentBg, bg))
+        : (backgrounds.paper?.card_ink || clickTextColor(paperNormalBg, bg));
     }
 
     cardEl.dataset.cardKind = 'code';
@@ -357,20 +437,21 @@
     const minCardFs = displayName === 'Bebas Neue Cyrillic' ? 35 : 32;
     fs = Math.max(minCardFs, Math.round(scalePx(fs, minCardFs) * cardTextScale));
 
-    const badgeBg = surface.badge_fill || (isYellowAccent ? '#111111' : ((isDarkTheme || isHighlight) ? highlight : getAccent()));
-    const useAccentGradBadge = !surface.badge_fill && !isYellowAccent && !isDarkTheme && !isHighlight;
+    const badgeCfg = getScreenBadgeCfg(bg, isHighlight);
+    const badgeBg = badgeCfg.fill || (isYellowAccent ? '#111111' : ((isDarkTheme || isHighlight) ? highlight : getAccent()));
+    const useAccentGradBadge = !badgeCfg.fill && !isYellowAccent && !isDarkTheme && !isHighlight;
     const autoHighlightInk = clickTextColor(badgeBg, bg);
-    const badgeFg = surface.badge_ink || (isYellowAccent ? '#FFFFFF' : ((isDarkTheme || isHighlight) ? autoHighlightInk : '#FFFFFF'));
-    const bStyle = resolveBadgeStyle(badgeBg, badgeFg, isDarkTheme, isHighlight, useAccentGradBadge ? getAccentFill() : badgeBg);
+    const badgeFg = badgeCfg.ink || (badgeCfg.fill ? clickTextColor(badgeCfg.fill, bg) : (isYellowAccent ? '#FFFFFF' : ((isDarkTheme || isHighlight) ? autoHighlightInk : '#FFFFFF')));
+    const bStyle = resolveBadgeStyle(badgeBg, badgeFg, isDarkTheme, isHighlight, useAccentGradBadge ? getAccentFill() : badgeBg, badgeCfg.ink);
     const allowBadges = surface.auto_badges !== false;
     const hasExplicitNum = allowBadges && card.num !== undefined && String(card.num).trim() !== '';
     const extraIcons = Array.isArray(card.icons_svg) ? card.icons_svg : [];
     const hasMultiIcons = extraIcons.length > 0;
     const hasIcon = Boolean(card.icon_svg);
     const isBrandIcon = Boolean(card.icon_is_brand);
-    const hasCustomFill = Boolean(surface.badge_fill && ['solid', 'bordered'].includes(surface.badge_style || 'solid'));
+    const hasCustomFill = Boolean(badgeCfg.fill && ['solid', 'bordered'].includes(surface.badge_style || 'solid'));
     const plainIcon = isYellowAccent && !isBrandIcon && !hasCustomFill;
-    const plainInkColor = surface.badge_ink || backgrounds.dark?.accent_card_ink || 'var(--ink, #111111)';
+    const plainInkColor = badgeCfg.ink || backgrounds.dark?.accent_card_ink || clickTextColor(backgrounds.dark?.accent_card || highlight, 'dark');
     const showNumOnly = allowBadges && !hasIcon && !hasMultiIcons && (hasExplicitNum || (total >= 3 && card.num !== ''));
 
     let badgeHtml = '';
@@ -427,9 +508,11 @@
       badgeHtml = `<div class="bebas-bold card-badge" style="font-size:${numFs}px;line-height:1;padding:6px 18px 4px;border-radius:var(--badge-radius);background:${bStyle.bg};color:${bStyle.fg};border:${bStyle.border};margin-bottom:18px;letter-spacing:2px">${nStr}</div>`;
     }
 
+    const kpiScKey = getScreenKey(bg);
+    const kpiScBucket = backgrounds[kpiScKey] || {};
     const paperHighlight = backgrounds.paper?.highlight || getAccent();
     const alertHighlight = backgrounds.alert?.highlight || '#FFFFFF';
-    const customKpiColor = resolveTokenColor(surface.kpi_color);
+    const customKpiColor = resolveTokenColor(kpiScBucket.kpi_color || (!hasPerScreenKpiColor ? surface.kpi_color : '') || '');
     const accentWordColor = customKpiColor || (
       isYellowAccent
         ? getAccent()
@@ -1031,8 +1114,8 @@
 
   function resolveArrowColor(tone, sceneBg) {
     if (tone === 'accent' || arrowColors[tone] === '{accent}') return getAccent();
-    if (tone === 'dark') return backgrounds.paper?.ink || 'var(--ink)';
-    if (tone === 'white') return backgrounds.alert?.ink || 'var(--ink)';
+    if (tone === 'dark') return arrowColors.dark || '#111116';
+    if (tone === 'white') return arrowColors.white || '#FFFFFF';
     if (arrowColors[tone]) return arrowColors[tone];
     if (sceneBg === 'dark') return backgrounds.dark?.ink || getAccent();
     if (sceneBg === 'red' || sceneBg === 'alert') return backgrounds.alert?.ink || getAccent();
@@ -1049,8 +1132,8 @@
   }
 
   function clickTextColor(bg, sceneBg) {
-    const lightInk = resolveArrowColor('white', sceneBg);
-    const darkInk = resolveArrowColor('dark', sceneBg);
+    const lightInk = '#FFFFFF';
+    const darkInk = '#111111';
     const background = colorLuminance(bg) + 0.05;
     const contrast = (ink) => {
       const foreground = colorLuminance(ink) + 0.05;
@@ -1067,7 +1150,9 @@
       if (ov.type === 'arrow' || ov.type === 'connector' || ov.type === 'arrow_pointer') {
         const isPointer = ov.type === 'arrow_pointer' || (ov.target !== undefined && ov.from === undefined);
         const at = Number(ov.at ?? 22 + oi * 18);
-        const customArrowColor = resolveTokenColor(arrowDefaults.color);
+        const ovScKey = getScreenKey(sc.bg);
+        const ovScBucket = backgrounds[ovScKey] || {};
+        const customArrowColor = resolveTokenColor(ovScBucket.arrow_color || (!hasPerScreenArrowColor ? arrowDefaults.color : '') || '');
         const color = customArrowColor || resolveArrowColor(ov.tone, sc.bg);
 
         let x1 = 0, y1 = 0, x2 = 0, y2 = 0, cx = 0, cy = 0;
@@ -1210,25 +1295,30 @@
         const st = C.stamp(parent, ox, oy, text, { size: 46, rot, z: 55 });
         const inner = st.a.querySelector('.stamp');
         if (inner) {
-          const customStampColor = resolveTokenColor(surface.stamp_color);
-          const sceneStampTone = sc.bg === 'dark'
-            ? (backgrounds.dark?.stamp_tone || 'yellow')
-            : (sc.bg === 'red' || sc.bg === 'alert')
-              ? (backgrounds.alert?.stamp_tone || 'yellow')
-              : (backgrounds.paper?.stamp_tone || 'accent');
+          const screenKey = getScreenKey(sc.bg);
+          const scBucket = backgrounds[screenKey] || {};
+          const customStampColor = resolveTokenColor(scBucket.stamp_color || surface.stamp_color);
+          const sceneStampTone = scBucket.stamp_tone || (screenKey === 'paper' ? 'accent' : 'yellow');
           const stampTone = ov.tone || sceneStampTone;
-          const color = customStampColor || resolveArrowColor(stampTone, cardSurface);
+          const borderColor = customStampColor || resolveArrowColor(stampTone, cardSurface);
+          const customTextColor = resolveTokenColor(scBucket.stamp_text_color || surface.stamp_text_color);
+          const textColor = customTextColor || borderColor;
+          const rawBgCol = String(scBucket.stamp_bg || surface.stamp_bg || '').trim();
           let fill;
-          if (customStampColor) {
-            const lum = colorLuminance(color);
+          if (rawBgCol === 'transparent' || rawBgCol === 'none') {
+            fill = 'transparent';
+          } else if (isCustomCssColor(rawBgCol)) {
+            fill = rawBgCol;
+          } else if (customStampColor) {
+            const lum = colorLuminance(borderColor);
             fill = Number.isFinite(lum) && lum > 0.42 ? 'rgba(24,24,29,0.92)' : 'rgba(255,255,255,0.94)';
           } else {
             fill = stampTone === 'yellow' ? 'rgba(24,24,29,0.92)' : (cardSurface === 'white' ? backgrounds.paper?.card : backgrounds.dark?.card);
           }
-          inner.style.color = color;
-          inner.style.borderColor = color;
-          inner.style.outlineColor = color;
-          inner.style.webkitTextStrokeColor = color;
+          inner.style.color = textColor;
+          inner.style.borderColor = borderColor;
+          inner.style.outlineColor = borderColor;
+          inner.style.webkitTextStrokeColor = textColor;
           inner.style.background = fill || 'var(--paper)';
           inner.style.filter = 'none';
         }
@@ -1303,21 +1393,24 @@
     const fg = useScreenAccent ? (scBucket.accent_card_ink || clickTextColor(flatAccent, sc.bg)) : baseFg;
     const paper = backgrounds.paper?.card || 'var(--paper)';
     const softBadge = `linear-gradient(${getSoft()}, ${getSoft()}), ${paper}`;
+    const clickIsAccent = tone === 'yellow' || tone === 'accent';
+    const clickBadgeCfg = getScreenBadgeCfg(sc.bg, clickIsAccent);
     const bModeClick = surface.badge_style || 'solid';
     const clickPlainBadge = bModeClick === 'minimal' || bModeClick === 'outline';
     const defaultClickBadgeBg = (tone === 'yellow' && !hasScreenAccentOverride)
       ? 'transparent'
       : (tone === 'yellow' ? highlight : softBadge);
-    const resolvedClickBadgeBg = clickPlainBadge ? 'transparent' : (surface.badge_fill || defaultClickBadgeBg);
+    const resolvedClickBadgeBg = clickPlainBadge ? 'transparent' : (clickBadgeCfg.fill || defaultClickBadgeBg);
     const clickInkDefault = clickPlainBadge || resolvedClickBadgeBg === 'transparent'
       ? fg
-      : clickTextColor(surface.badge_fill || (tone === 'yellow' && hasScreenAccentOverride ? highlight : paper), sc.bg);
+      : clickTextColor(clickBadgeCfg.fill || (tone === 'yellow' && hasScreenAccentOverride ? highlight : paper), sc.bg);
     const palette = {
       bg, fg,
       ripple: tone === 'dark' ? getAccent() : flatAccent,
       glow: `0 18px 42px color-mix(in srgb, ${flatAccent} 45%, transparent)`,
       badgeBg: resolvedClickBadgeBg,
-      badgeFg: surface.badge_ink || clickInkDefault,
+      badgeFg: clickBadgeCfg.ink || clickInkDefault,
+      borderColor: getScreenBorderColor(sc.bg) || surface.border_color || bg,
     };
 
     const cursor = C.cursor(parent);
@@ -1413,8 +1506,12 @@
       : isRed
         ? (backgrounds.alert?.ink || '#FFFFFF')
         : (backgrounds.paper?.ink || '#111111');
-    if (lDef.color === 'accent') color = getAccent();
-    else if (typeof lDef.color === 'string' && lDef.color.startsWith('#')) color = lDef.color;
+    const lScKey = getScreenKey(bg);
+    const lScBucket = backgrounds[lScKey] || {};
+    const customLTok = lScBucket.lettering_color || (!hasPerScreenLetteringColor ? lDef.color : '') || '';
+    if (customLTok === 'accent') color = getAccent();
+    else if (customLTok === 'yellow') color = highlight;
+    else if (typeof customLTok === 'string' && customLTok.startsWith('#')) color = customLTok;
     const fontMap = {
       Caveat: { family: "'Hand', cursive", weight: 700, style: 'normal', lh: '0.96' },
       Manrope: { family: "'Grotesk', sans-serif", weight: 800, style: 'normal', lh: '1.05' },
@@ -1471,10 +1568,23 @@
       end: sc.end,
       build(root, S) {
         root.style.zIndex = 4 + idx;
-        S.wrap = el(root, 'div', 'layer');
+        S.wrap = el(root, 'div', 'layer scene-layer');
+        const shCfg = getScreenShadowCfg(sc.bg);
+        S.wrap.dataset.shadowStyle = shCfg.style;
+        const scBorderColor = getScreenBorderColor(sc.bg);
+        if (scBorderColor) S.wrap.style.setProperty('--card-border-color', scBorderColor);
+        if (window.THEME && typeof window.THEME.withAlpha === 'function') {
+          S.wrap.style.setProperty('--shadow-glow', window.THEME.withAlpha(shCfg.glowColor, shCfg.glowOpacity));
+        }
+        S.wrap.style.setProperty('--soft-shadow-blur', `${shCfg.softBlur}px`);
+        S.wrap.style.setProperty('--soft-shadow-y', `${Math.max(4, Math.round(shCfg.softBlur * 0.45))}px`);
+        S.wrap.style.setProperty('--soft-shadow-card-blur', `${Math.max(4, Math.round(shCfg.softBlur * 1.4))}px`);
+        S.wrap.style.setProperty('--soft-shadow-bg', `rgba(10, 12, 18, ${shCfg.softOpacity.toFixed(3)})`);
+        S.wrap.style.setProperty('--soft-shadow-card-c1', `rgba(15, 16, 22, ${(shCfg.softOpacity * 0.75).toFixed(3)})`);
+        S.wrap.style.setProperty('--soft-shadow-card-c2', `rgba(15, 16, 22, ${(shCfg.softOpacity * 0.40).toFixed(3)})`);
         S.bgNode = el(S.wrap, 'div', bgClass);
         S.bgNode.dataset.wizTarget = sc.cta_platform_outro ? 'cta-bg' : 'bg';
-        S.bgNode.dataset.wizBg = sc.bg === 'dark' ? 'dark' : (sc.bg === 'red' || sc.bg === 'alert') ? 'alert' : 'paper';
+        S.bgNode.dataset.wizBg = shCfg.key;
         S.cam = el(S.wrap, 'div', 'layer');
 
         if (sc.cta_platform_outro) {
@@ -1679,7 +1789,7 @@
                 if (tItem.kind === 'code') {
                   tItem.card.style.background = cf.palette.bg;
                   tItem.card.style.color = cf.palette.fg;
-                  tItem.card.style.borderColor = surface.border_color || cf.palette.bg;
+                  tItem.card.style.borderColor = cf.palette.borderColor || surface.border_color || cf.palette.bg;
                   if (cf.badgeNode) {
                     cf.badgeNode.style.background = cf.palette.badgeBg;
                     cf.badgeNode.style.color = cf.palette.badgeFg;

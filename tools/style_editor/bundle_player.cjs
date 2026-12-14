@@ -14,6 +14,17 @@ fromTemplate('esbuild').build({
       import {Player} from '@remotion/player';
       import {Reel} from './src/Reel';
       import timeline from './src/timeline.json';
+      // Remotion resolves video fragments against about:srcdoc. Give staticFile absolute video URLs.
+      const videoPaths = [
+        timeline.speaker_video?.file,
+        ...Object.values(timeline.platform_cta || {}).map(platform => platform?.speaker_file),
+        ...(timeline.chapters || []).flatMap(chapter => (chapter.cards || []).map(card => card.video_file)),
+      ].filter(Boolean);
+      const publicUrl = new URL(window.remotion_staticBase + '/', document.baseURI);
+      window.remotion_staticFiles = [...new Set(videoPaths)].map(name => ({
+        name,
+        src: new URL(name.split('/').map(encodeURIComponent).join('/'), publicUrl).href,
+      }));
       const rs = window.releaseStyle || {};
       const prefs = rs.animation_preferences || {};
       const allowedBgs = Array.isArray(prefs.backgrounds) && prefs.backgrounds.length ? prefs.backgrounds : ['paper', 'dark', 'red'];

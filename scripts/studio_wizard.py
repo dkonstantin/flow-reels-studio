@@ -97,6 +97,24 @@ OPTIONAL_BG_KEYS = (
     "card_grad_angle",
     "accent_card_grad_to",
     "accent_card_grad_angle",
+    "shadow_style",
+    "shadow_glow_color",
+    "shadow_glow_opacity",
+    "soft_shadow_blur",
+    "soft_shadow_opacity",
+    "glow_color",
+    "glow_opacity",
+    "stamp_color",
+    "stamp_bg",
+    "stamp_text_color",
+    "badge_fill",
+    "badge_ink",
+    "accent_badge_fill",
+    "accent_badge_ink",
+    "arrow_color",
+    "lettering_color",
+    "kpi_color",
+    "border_color",
 )
 
 
@@ -298,16 +316,7 @@ def apply_preset_and_overrides(base_ds: dict, payload: dict) -> dict:
         if isinstance(ds.get("backgrounds"), dict):
             for mode_key, bucket in ds["backgrounds"].items():
                 if isinstance(bucket, dict):
-                    for opt_k in (
-                        "card_ink",
-                        "accent_card",
-                        "accent_card_ink",
-                        "highlight_bg",
-                        "card_grad_to",
-                        "card_grad_angle",
-                        "accent_card_grad_to",
-                        "accent_card_grad_angle",
-                    ):
+                    for opt_k in OPTIONAL_BG_KEYS:
                         bucket.pop(opt_k, None)
                     if mode_key == "paper":
                         bucket.pop("highlight", None)
@@ -318,8 +327,12 @@ def apply_preset_and_overrides(base_ds: dict, payload: dict) -> dict:
                 "badge_ink",
                 "shadow_glow_color",
                 "shadow_glow_opacity",
+                "soft_shadow_blur",
+                "soft_shadow_opacity",
                 "kpi_color",
                 "stamp_color",
+                "stamp_bg",
+                "stamp_text_color",
                 "card_opacity",
                 "hand_lettering",
                 "auto_badges",
@@ -342,6 +355,7 @@ def apply_preset_and_overrides(base_ds: dict, payload: dict) -> dict:
         if isinstance(ds.get("animation_preferences"), dict):
             ds["animation_preferences"].pop("direction", None)
             ds["animation_preferences"].pop("image_direction", None)
+            ds["animation_preferences"].pop("visual_wishes", None)
         if not payload.get("accent_gradient"):
             ds["accent_gradient"] = "none"
         ds = _deep_merge(ds, preset.get("design_patch", {}))
@@ -399,6 +413,29 @@ def apply_preset_and_overrides(base_ds: dict, payload: dict) -> dict:
                         target_bucket[k] = max(0, min(360, int(v)))
                     except (TypeError, ValueError):
                         pass
+                elif k == "shadow_style":
+                    s = str(v).strip()
+                    if s in ALLOWED_SHADOW_STYLES:
+                        target_bucket[k] = s
+                elif k == "soft_shadow_blur":
+                    try:
+                        target_bucket[k] = max(2, min(60, int(round(float(v)))))
+                    except (TypeError, ValueError):
+                        pass
+                elif k in ("shadow_glow_opacity", "soft_shadow_opacity", "glow_opacity"):
+                    try:
+                        lo, hi = (0.05, 1.0) if k == "shadow_glow_opacity" else ((0.04, 0.8) if k == "soft_shadow_opacity" else (0.0, 0.6))
+                        target_bucket[k] = round(max(lo, min(hi, float(v))), 3)
+                    except (TypeError, ValueError):
+                        pass
+                elif k in ("stamp_color", "stamp_text_color", "arrow_color", "lettering_color", "kpi_color"):
+                    s = str(v).strip()
+                    if HEX_COLOR.fullmatch(s) or s in ("accent", "yellow"):
+                        target_bucket[k] = s
+                elif k == "stamp_bg":
+                    s = str(v).strip()
+                    if s == "transparent" or HEX_COLOR.fullmatch(s) or RGBA_COLOR.fullmatch(s):
+                        target_bucket[k] = s
                 elif isinstance(v, str):
                     s = v.strip()
                     if HEX_COLOR.fullmatch(s) or RGBA_COLOR.fullmatch(s) or k == "stamp_tone":
@@ -471,7 +508,7 @@ def apply_preset_and_overrides(base_ds: dict, payload: dict) -> dict:
             col = str(inc_ld["color"] or "").strip()
             if not col:
                 ld.pop("color", None)
-            elif col == "accent" or HEX_COLOR.fullmatch(col):
+            elif col in ("accent", "yellow") or HEX_COLOR.fullmatch(col):
                 ld["color"] = col
         ds["lettering_defaults"] = ld
 
@@ -515,20 +552,42 @@ def apply_preset_and_overrides(base_ds: dict, payload: dict) -> dict:
         if "border_width" in inc:
             cd["border_width"] = max(0, min(8, int(inc["border_width"])))
         if "border_color" in inc and isinstance(inc["border_color"], str):
-            cd["border_color"] = inc["border_color"].strip()[:40]
-        for clr_key in ("badge_fill", "badge_ink", "shadow_glow_color", "kpi_color", "stamp_color"):
+            bc = inc["border_color"].strip()[:40]
+            if bc:
+                cd["border_color"] = bc
+            else:
+                cd.pop("border_color", None)
+        for clr_key in ("badge_fill", "badge_ink", "shadow_glow_color", "kpi_color", "stamp_color", "stamp_text_color"):
             if clr_key in inc:
                 val = str(inc[clr_key] or "").strip()
                 if not val:
                     cd.pop(clr_key, None)
-                elif HEX_COLOR.fullmatch(val) or (clr_key in ("kpi_color", "stamp_color") and val in ("accent", "yellow")):
+                elif HEX_COLOR.fullmatch(val) or (clr_key in ("kpi_color", "stamp_color", "stamp_text_color") and val in ("accent", "yellow")):
                     cd[clr_key] = val
+        if "stamp_bg" in inc:
+            sbg = str(inc["stamp_bg"] or "").strip()
+            if not sbg:
+                cd.pop("stamp_bg", None)
+            elif sbg == "transparent" or HEX_COLOR.fullmatch(sbg) or RGBA_COLOR.fullmatch(sbg):
+                cd["stamp_bg"] = sbg
         if "shadow_glow_opacity" in inc:
             raw_glow_op = inc["shadow_glow_opacity"]
             if raw_glow_op is None or str(raw_glow_op).strip() == "":
                 cd.pop("shadow_glow_opacity", None)
             else:
                 cd["shadow_glow_opacity"] = round(max(0.05, min(1.0, float(raw_glow_op))), 3)
+        if "soft_shadow_blur" in inc:
+            raw_blur = inc["soft_shadow_blur"]
+            if raw_blur is None or str(raw_blur).strip() == "":
+                cd.pop("soft_shadow_blur", None)
+            else:
+                cd["soft_shadow_blur"] = max(2, min(60, int(round(float(raw_blur)))))
+        if "soft_shadow_opacity" in inc:
+            raw_soft_op = inc["soft_shadow_opacity"]
+            if raw_soft_op is None or str(raw_soft_op).strip() == "":
+                cd.pop("soft_shadow_opacity", None)
+            else:
+                cd["soft_shadow_opacity"] = round(max(0.04, min(0.8, float(raw_soft_op))), 3)
         ds["card_defaults"] = cd
 
     if isinstance(payload.get("arrow_defaults"), dict):
@@ -628,6 +687,7 @@ def reset_style_to_factory(builds) -> dict:
     prefs = next_ds.setdefault("animation_preferences", {})
     prefs.pop("direction", None)
     prefs.pop("image_direction", None)
+    prefs.pop("visual_wishes", None)
     prefs.update({
         "backgrounds": ["paper", "dark", "red"],
         "transition": "animated",
@@ -943,6 +1003,11 @@ def wizard_intake(
     gif_style = str(payload.get("gifStyle") or "").strip()
     gif_style_mode = str(payload.get("gifStyleMode") or "").strip()
     gif_direction = str(payload.get("gifDirection") or "").strip()[:400]
+    raw_wishes = payload.get("wishes", payload.get("visualWishes", ""))
+    if not isinstance(raw_wishes, str):
+        raise ValueError("ТЗ к ролику должно быть текстом")
+    raw_wishes = raw_wishes.replace("\r\n", "\n").replace("\r", "\n")
+    reel_wishes = raw_wishes if raw_wishes.strip() else ""
     if gif_style_mode == "custom" and not gif_direction:
         raise ValueError("Опишите свой стиль GIF или выберите готовый пресет")
     if gif_style and gif_style != "__default__" and gif_style not in GIF_STYLES:
@@ -1001,6 +1066,7 @@ def wizard_intake(
         app_prefs.pop("direction", None)
         if app_prefs.get("media_mode") == "image":
             app_prefs.pop("image_direction", None)
+    app_prefs.pop("visual_wishes", None)
     if bg_mode == "preset":
         release_style["animation_preferences"] = validate_preferences(app_prefs)
     elif bg_mode == "auto":
@@ -1190,6 +1256,11 @@ def wizard_intake(
         meta_patch["gif_direction"] = effective_prefs["direction"]
     else:
         meta.pop("gif_direction", None)
+    meta.pop("visual_wishes", None)
+    if reel_wishes:
+        meta_patch["wishes"] = reel_wishes
+    else:
+        meta.pop("wishes", None)
     meta.update(meta_patch)
     atomic_write(meta_file, json.dumps(meta, ensure_ascii=False, indent=2) + "\n")
 
@@ -1227,6 +1298,11 @@ def wizard_intake(
         f"количество GIF — {gif_count} шт., стиль GIF — {gif_style_text}, "
         f"фоновая музыка — {music_text}.{desc_note}"
     )
+    wishes_line = (
+        "\n\nУчти ТЗ клиента в плане сцен и при сборке ролика. Сверь таймкоды, фоны, надписи, GIF и остальные указания.\n"
+        f"ТЗ клиента (поле `wishes` в `meta.json`):\n{reel_wishes}\n"
+        if reel_wishes else ""
+    )
     if voice_mode == "video":
         has_ig_v = bool(sv_res and sv_res["has_ig_cta"])
         has_other_v = bool(sv_res and sv_res["has_other_cta"])
@@ -1247,7 +1323,7 @@ def wizard_intake(
         crop_note = f"Кадрирование спикера уже настроено (zoom {sv_info.get('zoom', 1.0)}, pos_y {sv_info.get('pos_y', 22)}%)."
         prompt = (
             f"Продолжи выпуск `{slug}` («{title}») в режиме реального видео.\n"
-            f"{params_line}\n"
+            f"{params_line}{wishes_line}\n"
             f"Видео спикера{cta_note} загружено, звук уже извлечён в `voice.wav`. {crop_note} {script_note}\n"
             f"Выполни `./reel inspect {slug}` (для снятия таймингов слов), подготовь план сцен и GIF (`./reel materials {slug}`) и собери {draft_cmd}."
         )
@@ -1280,7 +1356,7 @@ def wizard_intake(
         script_note = "Сценарий записан в script.txt (сверь по факту речи)." if script else "Расшифруй речь из voice.wav в script.txt."
         prompt = (
             f"Продолжи выпуск `{slug}` («{title}»).\n"
-            f"{params_line}\n"
+            f"{params_line}{wishes_line}\n"
             f"Готовая озвучка{cta_note} уже импортирована в `voice.wav`.{no_cta_note}{cta_txt_note} {script_note}\n"
             f"Выполни `./reel inspect {slug}`, затем `./reel next {slug} --approve voice`, подготовь план сцен и GIF и собери {draft_cmd}."
         )
@@ -1302,7 +1378,7 @@ def wizard_intake(
             mode_note = " Призыв к действию не указан — соберётся 1 видео без концовки CTA и обложка 9:16."
         prompt = (
             f"Сделай ролик `{slug}` («{title}»).\n"
-            f"{params_line}\n"
+            f"{params_line}{wishes_line}\n"
             f"Основной текст сохранён в `reels/{slug}/voice-main.txt`.{mode_note}\n"
             f"Если озвучка ещё не готова, выполни `./reel prep-voice {slug} && ./reel lint-voice {slug} && ./reel voice {slug}`. "
             f"Покажи отдельными файлами {', '.join(voice_review)}. "
@@ -1325,6 +1401,7 @@ def wizard_intake(
         "gifCount": gif_count,
         "gifStyle": effective_prefs.get("style", "illustration"),
         "gifStyleLabel": gif_style_text,
+        "wishes": reel_wishes,
         "music": chosen_music,
         "musicName": chosen_music_name,
         "voiceMode": voice_mode,

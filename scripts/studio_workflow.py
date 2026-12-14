@@ -6,7 +6,7 @@ from shlex import quote
 import fcntl
 
 import studio_activity
-from platform_cta import has_split_voice_inputs, resolve_release_platforms
+from platform_cta import _load_release_meta, has_split_voice_inputs, resolve_release_platforms
 from studio_client import gif_mode
 from studio_preview import details, plan_path, review_files
 from sync_design_system import ROOT_DIR, atomic_write
@@ -17,6 +17,29 @@ GATES = ("voice", "draft", "final")
 def voice_file(build):
     f = build / "voice.wav"
     return f if f.is_file() else build.parent / "voice.wav"
+
+
+def reel_wishes(build):
+    """Читает ТЗ выпуска с поддержкой ранее сохранённых пожеланий."""
+    meta = _load_release_meta(build)
+    wishes = meta.get("wishes") or meta.get("visual_wishes")
+    if isinstance(wishes, str) and wishes.strip():
+        return wishes
+
+    for source in (plan_path(build), build / "release-style.json"):
+        try:
+            data = json.loads(source.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(data, dict):
+            continue
+        prefs = data.get("animation_preferences")
+        if isinstance(prefs, dict):
+            data = prefs
+        wishes = data.get("wishes") or data.get("visual_wishes")
+        if isinstance(wishes, str) and wishes.strip():
+            return wishes
+    return ""
 
 
 def voice_review_tracks(build):
@@ -185,8 +208,10 @@ def _workflow(slug, build, approve=None, *, single=False, skip_cover=False):
     s = quote(slug)
     plan = quote(str(plan_path(build)))
     auto_gifs = gif_mode() == "kie"
+    wishes = reel_wishes(build)
+    wishes_note = f"\n\nУчтите ТЗ клиента при сборке ролика.\nТЗ клиента:\n{wishes}" if wishes else ""
     if not current["voice"]:
-        step, task = "voice", f"Подготовить текст: ./reel prep-voice {s} && ./reel lint-voice {s}. По команде на озвучку: ./reel voice {s}."
+        step, task = "voice", f"Подготовить текст: ./reel prep-voice {s} && ./reel lint-voice {s}. По команде на озвучку: ./reel voice {s}.{wishes_note}"
     elif not valid["voice"]:
         tracks = voice_review_tracks(build)
         attachments = ", ".join(f"{label.lower()} — `{path.name}`" for _, label, path in tracks)
@@ -197,11 +222,12 @@ def _workflow(slug, build, approve=None, *, single=False, skip_cover=False):
     elif info["ready"] and info["issue"] and "промпты" not in info["issue"] and (
         info["captions"] or bool(json.loads(plan_path(build).read_text()).get("captions")) or (plan_path(build).parent / "captions.json").is_file()
     ):
-        step, task = "plan", f"{info['issue']}. Исправьте {plan} по речи и вызовите ./reel materials {s}."
+        step, task = "plan", f"{info['issue']}. Исправьте {plan} по речи и вызовите ./reel materials {s}.{wishes_note}"
     elif not info["ready"] or info["issue"]:
         step, task = "materials", f"{info['issue'] or 'Подготовьте сцены и субтитры'}. ./reel materials {s}. Сверьте смысл сцен."
         if not auto_gifs:
             task += " Выдайте промпты отдельно."
+        task += wishes_note
     elif info["missing"]:
         step = "gifs"
         instructions = []
@@ -225,10 +251,10 @@ def _workflow(slug, build, approve=None, *, single=False, skip_cover=False):
                     f"Передайте промпты из gif-inbox/prompts.md для GIF: {', '.join(manual)}. "
                     f"После получения файлов: ./reel sticker --plan {plan} --slug {s} --import и проверьте gif_review_sheet.jpg."
                 )
-        task = " ".join(instructions)
+        task = " ".join(instructions) + wishes_note
     elif not current["draft"]:
         plat_flag = f"--platform {primary}"
-        step, task = "draft", f"Проверьте gif_review_sheet.jpg и соберите ./reel render {s} {plat_flag} (проверьте scene_review.jpg)."
+        step, task = "draft", f"Проверьте gif_review_sheet.jpg и соберите ./reel render {s} {plat_flag} (проверьте scene_review.jpg).{wishes_note}"
     elif requires_qa and not reviewed(slug, build):
         step, task = "visual-qa", f"Просмотрите scene_review.jpg (включая тест без звука на смысл плашек и GIF). Исправьте дефекты и запишите результат: ./reel visual-qa {s} --notes ..."
     elif not valid["draft"]:

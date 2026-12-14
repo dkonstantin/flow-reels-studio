@@ -75,15 +75,11 @@ def font_stylesheet(ds: dict, template: str) -> str:
         rules.append(f'{selector} {{ font-family: "{face}" !important; font-weight: {weight}; font-style: {kw_style}; }}')
     text_card = ".card:has(> .bebas-bold)" if tactile else 'div[style*="box-shadow:"]:has(> div[style*="text-stroke:"])'
     media_card = '.card:has(> img)' if tactile else 'div:has(> img[src*="/gifs/"])'
-    badge = ".card-badge" if tactile else text_card + ' > div[style*="background:"]'
-    badge_style = ds.get("card_defaults", {}).get("badge_style", "solid")
     card_rules = [
         ("media_fill", media_card, "background-color"),
         ("text_fill", text_card, "background-color"),
         ("text_ink", text_card, "color"),
     ]
-    if badge_style in ("solid", "bordered"):
-        card_rules.append(("badge_fill", badge, "background-color"))
     for key, selector, prop in card_rules:
         color = ds.get("card_defaults", {}).get(key)
         if isinstance(color, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", color):

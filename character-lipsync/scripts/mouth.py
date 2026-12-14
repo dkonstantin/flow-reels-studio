@@ -27,8 +27,10 @@ OUTLINE = (25, 12, 12)
 def open_mouth(img, lips, h, curve=None, cavity=CAVITY, tongue=TONGUE, teeth=TEETH, outline=OUTLINE, *, cavity_span=1.0, tongue_visible=True):
     if h < 1:
         return img
-    (x0, y0), (x1, y1) = lips
+    (x0, y0), (x1, y1) = sorted(lips, key=lambda p: p[0])
     W = float(x1 - x0)
+    if W <= 1:
+        return img
     if cavity_span < 1:
         inset = W * (1 - cavity_span) / 2
         slope = (y1 - y0) / W
@@ -37,21 +39,29 @@ def open_mouth(img, lips, h, curve=None, cavity=CAVITY, tongue=TONGUE, teeth=TEE
         W = x1 - x0
     k = W / 145.0                      # all constants were tuned on a 145 px wide mouth
     cx = (x0 + x1) / 2.0
-    slope = (y1 - y0) / (x1 - x0)
+    slope = (y1 - y0) / W
     # линия губ на cartoon-иллюстрациях изогнута: y = c0 + c1*dx + c2*dx^2
     c0, c1, c2 = curve if curve is not None else ((y0 + y1) / 2.0, slope, 0.0)
 
+    probe_dx = np.linspace(-W / 2.0, W / 2.0, 9)
+    probe_y = c0 + c1 * probe_dx + c2 * probe_dx * probe_dx
+    y_min_lip = float(min(y0, y1, probe_y.min()))
+    y_max_lip = float(max(y0, y1, probe_y.max()))
+
     # work only on a window around the mouth (fast)
     X0 = int(max(0, x0 - 40 * k)); X1 = int(min(img.shape[1], x1 + 40 * k))
-    Y0 = int(max(0, min(y0, y1) - 30 * k)); Y1 = int(min(img.shape[0], max(y0, y1) + 160 * k))
+    Y0 = int(max(0, y_min_lip - 35 * k)); Y1 = int(min(img.shape[0], y_max_lip + max(160 * k, 150 * k + h)))
+    if X1 <= X0 or Y1 <= Y0:
+        return img
     sub = img[Y0:Y1, X0:X1].copy()
     hh, ww = sub.shape[:2]
 
     xs, ys = np.meshgrid(np.arange(ww, dtype=np.float32) + X0, np.arange(hh, dtype=np.float32) + Y0)
     dxs = xs - cx
     yl = c0 + c1 * dxs + c2 * dxs * dxs                 # lip line y at each column
-    u = (xs - cx) / (W / 2)                             # -1..1 across the mouth
-    wx = np.clip(np.cos(np.clip(u, -1.25, 1.25) * np.pi / 2.5), 0, 1) ** 1.5
+    u = (xs - cx) / (W / 2.0)                           # -1..1 across the mouth
+    # Half-cosine taper reaching exact 0 at u = +-1 keeps corners pinned and prevents split-lip pockets.
+    wx = np.clip(np.cos(np.clip(u, -1.0, 1.0) * np.pi / 2.0), 0.0, 1.0)
     v = ys - yl                                         # distance below the lip line
     near, fall = 25 * k, 115 * k
     wy = np.where(v < 0, 0, np.where(v < near, 1, np.clip(1 - (v - near) / fall, 0, 1)))
@@ -59,28 +69,35 @@ def open_mouth(img, lips, h, curve=None, cavity=CAVITY, tongue=TONGUE, teeth=TEE
     dy = h * wx * wy
     out = cv2.remap(sub, xs - X0, (ys - dy) - Y0, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
 
-    # cavity polygon
+    # cavity polygon spans full [x0, x1] so fill and outline meet at zero height right at the corners
+    xxs = np.linspace(x0, x1, 48)
+    uus = (xxs - cx) / (W / 2.0)
+    ws = np.clip(np.cos(np.clip(uus, -1.0, 1.0) * np.pi / 2.0), 0.0, 1.0)
+    ws[0] = 0.0
+    ws[-1] = 0.0
     top, bot = [], []
-    for xx in np.linspace(x0 + 10 * k, x1 - 10 * k, 40):
-        uu = (xx - cx) / (W / 2)
-        w = max(0.0, np.cos(uu * np.pi / 2.5)) ** 1.5
+    for xx, w in zip(xxs, ws):
         ddx = xx - cx
         yy = c0 + c1 * ddx + c2 * ddx * ddx
-        ex = h * 0.94 * w
-        top.append((xx - X0, yy - Y0 - 0.18 * ex + 1))
-        bot.append((xx - X0, yy - Y0 + ex * 0.9))
-    poly = np.array(top + bot[::-1], np.float32)
+        top.append((xx - X0, yy - Y0 - 0.16 * h * w))
+        bot.append((xx - X0, yy - Y0 + 0.96 * h * w))
+    poly = np.array(top + bot[-2:0:-1], np.float32)
     P = lambda p: np.round(p * 4).astype(np.int32)     # sub-pixel (shift=2)
 
     mask = np.zeros((hh, ww), np.uint8)
     cv2.fillPoly(mask, [P(poly)], 255, cv2.LINE_AA, shift=2)
     tmask = np.zeros((hh, ww), np.uint8)
-    tc = (int(cx - X0), int(c0 - Y0 + h * 0.85))
-    cv2.ellipse(tmask, tc, (int(W * 0.27), max(2, int(h * 0.38))), float(np.degrees(np.arctan(slope))),
+    tc = (int(cx - X0), int(c0 - Y0 + h * 0.92))
+    cv2.ellipse(tmask, tc, (max(1, int(W * 0.27)), max(2, int(h * 0.38))), float(np.degrees(np.arctan(c1))),
                 180, 360, 255, -1, cv2.LINE_AA)
     temask = np.zeros((hh, ww), np.uint8)
-    tp = poly[:40].copy(); bp = tp.copy(); bp[:, 1] += min(h * 0.28, 9 * k)
-    cv2.fillPoly(temask, [P(np.concatenate([tp[6:34], bp[6:34][::-1]]))], 255, cv2.LINE_AA, shift=2)
+    teeth_idx = np.where(np.abs(uus) <= 0.60)[0]
+    if len(teeth_idx) >= 2:
+        i0, i1 = int(teeth_idx[0]), int(teeth_idx[-1]) + 1
+        tp = np.array(top[i0:i1], np.float32)
+        bp = tp.copy()
+        bp[:, 1] += min(h * 0.28, 9 * k)
+        cv2.fillPoly(temask, [P(np.concatenate([tp, bp[::-1]]))], 255, cv2.LINE_AA, shift=2)
     olmask = np.zeros((hh, ww), np.uint8)
     cv2.polylines(olmask, [P(poly)], True, 255, max(2, int(round(3 * k))), cv2.LINE_AA, shift=2)
 

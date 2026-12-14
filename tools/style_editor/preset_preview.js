@@ -324,7 +324,7 @@
       : (c.preferRed ? '#FFFFFF' : (c.canvas.card || (c.preferDark ? '#1B1B1C' : '#FFFFFF')));
     const cardInk = c.preferDark
       ? toHex6(c.dark.card_ink, '#FFFFFF')
-      : toHex6(c.canvas.card_ink || c.paper.ink, '#111111');
+      : toHex6(c.canvas.card_ink, relativeLuminance(toHex6(cardFill, '#FFFFFF')) > 0.55 ? '#111111' : '#FFFFFF');
     const cardBorder = Number(cd.border_width || 0) > 0
       ? `${Math.max(1, Math.round(Number(cd.border_width) * 0.5))}px solid ${cd.border_color || '#111111'}`
       : (c.preferDark ? '1px solid rgba(255,255,255,0.14)' : '1px solid rgba(17,17,17,0.14)');
@@ -340,23 +340,38 @@
     }
 
     const bMode = cd.badge_style || 'solid';
-    let badgeBg = c.accentFill;
-    let badgeFg = '#FFFFFF';
-    let badgeBorder = 'none';
-    if (bMode === 'soft_tint') {
-      badgeBg = c.preferDark ? 'rgba(255,255,255,0.14)' : c.soft;
-      badgeFg = c.preferDark ? c.highlight : c.accent;
-      badgeBorder = `1px solid ${c.preferDark ? 'rgba(255,255,255,0.22)' : `${c.accent}44`}`;
-    } else if (bMode === 'outline') {
-      badgeBg = 'transparent';
-      badgeFg = c.preferDark ? c.highlight : c.accent;
-      badgeBorder = `1.5px solid ${badgeFg}`;
-    } else if (bMode === 'minimal') {
-      badgeBg = 'transparent';
-      badgeFg = c.preferDark ? c.highlight : c.accent;
-    } else if (bMode === 'bordered') {
-      badgeBorder = `1.5px solid ${cd.border_color || '#111111'}`;
-    }
+    const hasPerScreenFill = [c.paper, c.dark, c.red].some(b => Boolean(b && (b.badge_fill || b.accent_badge_fill)));
+    const hasPerScreenInk = [c.paper, c.dark, c.red].some(b => Boolean(b && (b.badge_ink || b.accent_badge_ink)));
+    const resolveMiniBadge = isAcc => {
+      const customFill = (isAcc ? c.canvas.accent_badge_fill : c.canvas.badge_fill) || (!hasPerScreenFill ? cd.badge_fill : '') || '';
+      const customInk = (isAcc ? c.canvas.accent_badge_ink : c.canvas.badge_ink) || (!hasPerScreenInk ? cd.badge_ink : '') || '';
+      const autoSolidBg = isAcc
+        ? (c.preferDark ? '#111111' : c.accentFill)
+        : (c.preferDark ? c.highlight : c.accentFill);
+      const autoSolidFg = isAcc
+        ? (c.preferDark ? '#FFFFFF' : '#FFFFFF')
+        : (c.preferDark ? '#111111' : '#FFFFFF');
+      const fillBg = customFill || autoSolidBg;
+      const fillFg = customInk || (customFill
+        ? (relativeLuminance(toHex6(customFill, '#111111')) > 0.55 ? '#111111' : '#FFFFFF')
+        : autoSolidFg);
+      if (bMode === 'soft_tint') {
+        const bg = (c.preferDark || isAcc) ? 'rgba(255,255,255,0.14)' : c.soft;
+        const fg = customInk || (c.preferDark ? c.highlight : c.accent);
+        const border = `1px solid ${(c.preferDark || isAcc) ? 'rgba(255,255,255,0.22)' : `${c.accent}44`}`;
+        return { bg, fg, border };
+      }
+      if (bMode === 'outline') {
+        const fg = customInk || (c.preferDark ? c.highlight : c.accent);
+        return { bg: 'transparent', fg, border: `1.5px solid ${fg}` };
+      }
+      if (bMode === 'minimal') {
+        const fg = customInk || (c.preferDark ? c.highlight : c.accent);
+        return { bg: 'transparent', fg, border: 'none' };
+      }
+      const border = bMode === 'bordered' ? `1.5px solid ${cd.border_color || '#111111'}` : 'none';
+      return { bg: fillBg, fg: fillFg, border };
+    };
 
     const displayCss = FONT_CSS_MAP[c.typo.display || 'Bebas Neue Cyrillic'] || "'WizBebas', sans-serif";
 
@@ -397,14 +412,10 @@
 
       const badge = el('span', 'fpv-badge');
       badge.style.borderRadius = badgeRadius;
-      if (item.accentCard) {
-        badge.style.background = c.preferDark ? '#111111' : c.accentFill;
-        badge.style.color = '#FFFFFF';
-      } else {
-        badge.style.background = badgeBg;
-        badge.style.color = badgeFg;
-        badge.style.border = badgeBorder;
-      }
+      const bSty = resolveMiniBadge(item.accentCard);
+      badge.style.background = bSty.bg;
+      badge.style.color = bSty.fg;
+      badge.style.border = bSty.border;
       badge.appendChild(createMiniIcon(item.icon));
 
       const title = el('span', 'fpv-title', item.label);

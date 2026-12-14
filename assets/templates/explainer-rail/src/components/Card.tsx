@@ -5,24 +5,31 @@ export const Card: React.FC<{
   style?: React.CSSProperties;
   darkShadow?: boolean;
   halftone?: boolean;
+  bgMode?: "paper" | "dark" | "alert";
   children: React.ReactNode;
-}> = ({ style, darkShadow = false, halftone = true, children }) => {
+}> = ({ style, darkShadow = false, halftone = true, bgMode, children }) => {
   const radius = (style?.borderRadius as number | string | undefined) ?? SURFACE.radius;
-  const dotColor = darkShadow ? "rgba(255,255,255,0.28)" : SURFACE.borderColor;
-  const shStyle = SURFACE.shadowStyle;
+  const scShadow = bgMode ? SURFACE.screenCards[bgMode] : SURFACE;
+  const resolvedBorderColor = scShadow.borderColor || SURFACE.borderColor;
+  const dotColor = darkShadow ? (bgMode && SURFACE.screenCards[bgMode].borderColor ? resolvedBorderColor : "rgba(255,255,255,0.28)") : resolvedBorderColor;
+  const shStyle = scShadow.shadowStyle;
   const showOffsetShadow = halftone && (shStyle === "halftone" || shStyle === "hard");
+  const softBlurPx = Math.max(2, Math.round(scShadow.softShadowBlur * 0.67));
+  const softYPx = Math.max(2, Math.round(softBlurPx * 0.45));
+  const softOp = scShadow.softShadowOpacity;
   const computedBoxShadow =
     shStyle === "none"
       ? "none"
       : shStyle === "glow"
-        ? `0 0 36px ${SURFACE.shadowGlowCss}, 0 12px 26px rgba(10, 12, 20, 0.24)`
+        ? `0 0 36px ${scShadow.shadowGlowCss}, 0 12px 26px rgba(10, 12, 20, 0.24)`
         : shStyle === "soft"
-          ? "0 16px 36px rgba(15, 16, 20, 0.16), 0 4px 10px rgba(15, 16, 20, 0.08)"
+          ? `0 ${softYPx}px ${softBlurPx}px rgba(15, 16, 20, ${softOp.toFixed(3)}), 0 ${Math.max(1, Math.round(softYPx * 0.35))}px ${Math.max(2, Math.round(softBlurPx * 0.35))}px rgba(15, 16, 20, ${(softOp * 0.5).toFixed(3)})`
           : SHADOW;
   const glassProps: React.CSSProperties = SURFACE.cardSurface === "glass"
     ? { backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" }
     : {};
-  const defaultBorder = SURFACE.borderWidth > 0 ? `${SURFACE.borderWidth}px solid ${SURFACE.borderColor}` : "none";
+  const defaultBorder = SURFACE.borderWidth > 0 ? `${SURFACE.borderWidth}px solid ${resolvedBorderColor}` : "none";
+  const resolvedOffset = SURFACE.shadowOffset > 0 ? SURFACE.shadowOffset : (shStyle === "hard" ? 9 : 12);
 
   return (
     <div style={{ position: "relative", width: style?.width ?? "auto", height: style?.height ?? "auto" }}>
@@ -30,13 +37,13 @@ export const Card: React.FC<{
         <div
           style={{
             position: "absolute",
-            left: SURFACE.shadowOffset,
-            top: SURFACE.shadowOffset,
+            left: resolvedOffset,
+            top: resolvedOffset,
             width: "100%",
             height: "100%",
             borderRadius: radius,
             ...(shStyle === "hard"
-              ? { backgroundColor: darkShadow ? C.accent : SURFACE.borderColor, opacity: darkShadow ? 0.85 : 1 }
+              ? { backgroundColor: darkShadow ? C.accent : resolvedBorderColor, opacity: darkShadow ? 0.85 : 1 }
               : {
                   backgroundImage: `radial-gradient(${dotColor} 1.6px, transparent 1.8px)`,
                   backgroundSize: "6px 6px",

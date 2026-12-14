@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="studio.css?v=20261121_03">
   <link rel="stylesheet" href="/studio-header.css?v=20261123_01">
   <link rel="stylesheet" href="review.css?v=20261210_02">
-  <link rel="stylesheet" href="/new_reel_wizard.css?v=20261210_02">
+  <link rel="stylesheet" href="/new_reel_wizard.css?v=20261211_03">
 </head>
 <body class="review-page">
   <header class="studio-header">
@@ -565,9 +565,9 @@
   <script src="release_player.js?v=20261121_03" defer></script>
   <script src="/stage-sound.js?v=20261123_01" defer></script>
   <script src="/speaker_crop_widget.js?v=20261210_02" defer></script>
-  <script src="review.js?v=20261210_02" defer></script>
+  <script src="review.js?v=20261214_01" defer></script>
   <script src="/preset_preview.js?v=20261201_02" defer></script>
-  <script src="/new_reel_wizard.js?v=20261210_02" defer></script>
+  <script src="/new_reel_wizard.js?v=20261211_03" defer></script>
   <script>
     // Железный перехватчик: убирает любой текст из кнопок play/playRelease
     (function() {
@@ -739,7 +739,8 @@
           <button type="button" class="nrw-step-tab" data-step="3"><span class="nrw-step-num">4</span><span>Фон</span></button>
           <button type="button" class="nrw-step-tab" data-step="4"><span class="nrw-step-num">5</span><span>GIF</span></button>
           <button type="button" class="nrw-step-tab" data-step="5"><span class="nrw-step-num">6</span><span>Озвучка</span></button>
-          <button type="button" class="nrw-step-tab" data-step="6"><span class="nrw-step-num">7</span><span>Описания</span></button>
+          <button type="button" class="nrw-step-tab" data-step="wishes"><span class="nrw-step-num">7</span><span>ТЗ</span></button>
+          <button type="button" class="nrw-step-tab" data-step="6"><span class="nrw-step-num">8</span><span>Описания</span></button>
         </nav>
       </div>
 
@@ -1055,12 +1056,8 @@
               <div class="nrw-extra-section">
                 <div class="nrw-extra-head">
                   <span class="nrw-sub-label">Стиль GIF-анимации</span>
-                  <button type="button" class="nrw-inline-action" id="nrwCustomGifToggle">Свой стиль текстом</button>
                 </div>
                 <div class="nrw-gif-style-grid" id="nrwGifStyleGrid" role="radiogroup" aria-label="Стиль GIF-анимации"></div>
-                <div class="nrw-custom-gif-box" id="nrwCustomGifBox" hidden>
-                  <textarea id="nrwCustomGifInput" class="nrw-cta-text" rows="2" maxlength="400" placeholder="Опишите желаемый стиль GIF для этого ролика: палитра, графика, настроение и детали…"></textarea>
-                </div>
               </div>
 
               <div class="nrw-extra-section">
@@ -1166,7 +1163,15 @@
           </details>
         </div>
 
-        <!-- Шаг 6: Описания (необязательно) -->
+        <!-- Пожелания и ТЗ к ролику -->
+        <div class="nrw-pane" data-pane="wishes" hidden>
+          <label class="nrw-field" for="nrwReelWishes">
+            <span>Текст ТЗ (необязательно)</span>
+            <textarea id="nrwReelWishes" class="nrw-wishes-area" rows="9" placeholder="0:00–0:05 — чёрный фон и надпись «3 ОШИБКИ»&#10;0:05–0:15 — белый фон и GIF со сравнением до и после&#10;В финале — выделить кнопку «ГАЙД»"></textarea>
+          </label>
+        </div>
+
+        <!-- Описания (необязательно) -->
         <div class="nrw-pane" data-pane="6" hidden>
           <label class="nrw-field">
             <span>Instagram</span>
@@ -1182,7 +1187,7 @@
           </label>
         </div>
 
-        <!-- Шаг 7: Готово -->
+        <!-- Готово -->
         <div class="nrw-pane" data-pane="7" hidden>
           <div class="nrw-prompt-card">
             <div class="nrw-done-row">

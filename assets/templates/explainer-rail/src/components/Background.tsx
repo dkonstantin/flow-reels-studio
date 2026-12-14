@@ -46,16 +46,17 @@ function withAlpha(color: string, opacity: number): string {
   return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${opacity})`;
 }
 
-function whiteGlowStyle(opacity: number): React.CSSProperties {
+function glowStyle(color: string, opacity: number): React.CSSProperties {
   const midOpacity = Number((opacity * 0.52).toFixed(3));
   return {
-    background: `radial-gradient(ellipse 92% 76% at ${SURFACE.whiteGlowCenter}, ${withAlpha(SURFACE.whiteGlowColor, opacity)} 0%, ${withAlpha(SURFACE.whiteGlowColor, midOpacity)} 44%, transparent 86%)`,
+    background: `radial-gradient(ellipse 92% 76% at ${SURFACE.whiteGlowCenter}, ${withAlpha(color, opacity)} 0%, ${withAlpha(color, midOpacity)} 44%, transparent 86%)`,
     pointerEvents: "none",
   };
 }
 
 /** Tactile design canvas with configurable background pattern & modes */
 export const Background: React.FC<{ scrollY?: number; mode?: BackgroundMode; wizTarget?: string }> = ({ scrollY = 0, mode = "paper", wizTarget = "bg" }) => {
+  const glow = SURFACE.bgGlow[mode] || { color: SURFACE.whiteGlowColor, opacity: 0 };
   if (mode === "dark") {
     return (
       <>
@@ -63,7 +64,7 @@ export const Background: React.FC<{ scrollY?: number; mode?: BackgroundMode; wiz
           backgroundColor: C.bgDark,
           ...makePatternStyle(SURFACE.bgPattern, SURFACE.darkDot, SURFACE.patternSize, scrollY),
         }} />
-        <AbsoluteFill style={whiteGlowStyle(SURFACE.darkWhiteGlowOpacity)} />
+        {glow.opacity > 0 && <AbsoluteFill style={glowStyle(glow.color, glow.opacity)} />}
       </>
     );
   }
@@ -75,14 +76,11 @@ export const Background: React.FC<{ scrollY?: number; mode?: BackgroundMode; wiz
           backgroundColor: C.bgAlert || C.accentDark,
           ...makePatternStyle(SURFACE.bgPattern, SURFACE.alertDot, SURFACE.patternSize, scrollY),
         }} />
-        <AbsoluteFill style={whiteGlowStyle(SURFACE.alertWhiteGlowOpacity)} />
+        {glow.opacity > 0 && <AbsoluteFill style={glowStyle(glow.color, glow.opacity)} />}
       </>
     );
   }
 
-  const hasCustomPaperGlow = Boolean(SURFACE.whiteGlowColor)
-    && SURFACE.whiteGlowColor.toUpperCase() !== "#FFFFFF"
-    && SURFACE.darkWhiteGlowOpacity > 0;
   // Default: Light Paper canvas
   return (
     <>
@@ -90,7 +88,7 @@ export const Background: React.FC<{ scrollY?: number; mode?: BackgroundMode; wiz
         backgroundColor: C.paper,
         ...makePatternStyle(SURFACE.bgPattern, SURFACE.paperDot, SURFACE.patternSize, scrollY),
       }} />
-      {hasCustomPaperGlow && <AbsoluteFill style={whiteGlowStyle(SURFACE.darkWhiteGlowOpacity)} />}
+      {glow.opacity > 0 && <AbsoluteFill style={glowStyle(glow.color, glow.opacity)} />}
     </>
   );
 };

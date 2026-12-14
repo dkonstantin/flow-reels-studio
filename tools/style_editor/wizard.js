@@ -122,10 +122,11 @@
     'backgrounds', 'allowedBackgrounds',
     'radius', 'badgeRadius', 'badgeStyle', 'badgeFill', 'badgeInk',
     'cardSurface', 'cardOpacity', 'cardGap', 'autoBadges', 'autoHighlight',
-    'shadowStyle', 'shadowGlowColor', 'shadowGlowOpacity', 'kpiColor', 'stampColor', 'arrowColor',
+    'shadowStyle', 'shadowGlowColor', 'shadowGlowOpacity', 'softShadowBlur', 'softShadowOpacity',
+    'kpiColor', 'stampColor', 'stampBg', 'stampTextColor', 'arrowColor',
     'halftoneOffset', 'borderWidth', 'borderColor',
     'pattern', 'patternSize', 'patternOpacity', 'grainOpacity', 'vignetteOpacity',
-    'whiteGlowColor', 'glowOpacity', 'outroGlowColor', 'outroGlowOpacity',
+    'whiteGlowColor', 'glowOpacity', 'alertGlowOpacity', 'outroGlowColor', 'outroGlowOpacity',
     'displayFont', 'sansFont', 'letteringFont', 'letteringSize', 'letteringRot', 'letteringColor',
     'keywordStyle', 'keywordFont', 'captionSize',
     'arrows', 'stamps', 'iconsEnabled', 'clicks', 'handLettering', 'showHeader', 'showBrand', 'transition',
@@ -157,8 +158,12 @@
     shadowStyle: 'halftone',
     shadowGlowColor: '',
     shadowGlowOpacity: 0.45,
+    softShadowBlur: 20,
+    softShadowOpacity: 0.20,
     kpiColor: '',
     stampColor: '',
+    stampBg: '',
+    stampTextColor: '',
     arrowColor: '',
     halftoneOffset: 18,
     borderWidth: 0,
@@ -170,6 +175,7 @@
     vignetteOpacity: 0.14,
     whiteGlowColor: '',
     glowOpacity: 0.18,
+    alertGlowOpacity: 0.18,
     outroGlowColor: '',
     outroGlowOpacity: 0.08,
     displayFont: 'Bebas Neue Cyrillic',
@@ -382,8 +388,8 @@
         grain_opacity: Number(state.grainOpacity.toFixed(2)),
         vignette_opacity: Number(state.vignetteOpacity.toFixed(2)),
         white_glow_color: state.whiteGlowColor,
-        dark_white_glow_opacity: Number(state.glowOpacity.toFixed(2)),
-        alert_white_glow_opacity: Number(state.glowOpacity.toFixed(2)),
+        dark_white_glow_opacity: Number(resolveScreenBgGlow('dark').opacity.toFixed(2)),
+        alert_white_glow_opacity: Number(resolveScreenBgGlow('alert').opacity.toFixed(2)),
         outro_glow_color: state.outroGlowColor,
         outro_glow_opacity: Number(state.outroGlowOpacity.toFixed(2)),
       },
@@ -413,8 +419,12 @@
         shadow_style: state.shadowStyle,
         shadow_glow_color: state.shadowGlowColor,
         shadow_glow_opacity: Number(state.shadowGlowOpacity.toFixed(2)),
+        soft_shadow_blur: Math.round(state.softShadowBlur),
+        soft_shadow_opacity: Number(state.softShadowOpacity.toFixed(2)),
         kpi_color: state.kpiColor,
         stamp_color: state.stampColor,
+        stamp_bg: state.stampBg,
+        stamp_text_color: state.stampTextColor,
         halftone_offset: state.halftoneOffset,
         border_width: state.borderWidth,
         border_color: state.borderColor,
@@ -594,7 +604,7 @@
         highlight_bg: toHex6(paper.highlight_bg, '#D3D2D5'),
         mute: toHex6(paper.mute, '#9A978F'),
         card: paperCard,
-        card_ink: toHex6(paper.card_ink || paperInk, paperInk),
+        card_ink: toHex6(paper.card_ink, autoInkFor(paperCard)),
         accent_card: paperAccentCard,
         accent_card_ink: toHex6(paper.accent_card_ink, autoInkFor(paperAccentCard)),
       },
@@ -607,7 +617,7 @@
         card: darkCard,
         card_ink: toHex6(dark.card_ink, '#FFFFFF'),
         accent_card: darkAccentCard,
-        accent_card_ink: toHex6(dark.accent_card_ink || (!dark.accent_card ? paperInk : ''), autoInkFor(darkAccentCard)),
+        accent_card_ink: toHex6(dark.accent_card_ink, autoInkFor(darkAccentCard)),
       },
       alert: {
         bg: toHex6(alertBg.bg, '#E62A14'),
@@ -615,13 +625,139 @@
         highlight: toHex6(alertBg.highlight || alertInk, '#FFFFFF'),
         highlight_bg: toHex6(alertBg.highlight_bg, '#B84A42'),
         mute: toHex6(alertBg.mute, '#FFFFFF'),
-        card: toHex6(alertBg.card || paperCard, '#FFFFFF'),
-        card_ink: toHex6(alertBg.card_ink || paperInk, '#111111'),
+        card: toHex6(alertBg.card, '#FFFFFF'),
+        card_ink: toHex6(alertBg.card_ink, autoInkFor(toHex6(alertBg.card, '#FFFFFF'))),
         accent_card: alertAccentCard,
         accent_card_ink: toHex6(alertBg.accent_card_ink, autoInkFor(alertAccentCard)),
       },
     };
     return map[screenKey]?.[prop] || '#111111';
+  }
+
+  function resolveScreenBgGlow(screenKey) {
+    const bucket = state.backgrounds?.[screenKey] || {};
+    const accentHex = resolveAccentHex(state.activeTheme);
+    const legacyCol = state.whiteGlowColor || '#FFFFFF';
+    const hasCustomLegacyCol = legacyCol.toUpperCase() !== '#FFFFFF';
+    const legacyOp = screenKey === 'paper'
+      ? (hasCustomLegacyCol ? state.glowOpacity : 0)
+      : (screenKey === 'alert' ? (state.alertGlowOpacity ?? state.glowOpacity) : state.glowOpacity);
+    const opacity = bucket.glow_opacity != null ? Number(bucket.glow_opacity) : legacyOp;
+    const defaultCol = bucket.glow_color || state.whiteGlowColor || (screenKey === 'paper' ? accentHex : '#FFFFFF');
+    return {
+      color: toHex6(defaultCol, '#FFFFFF'),
+      opacity: Math.max(0, Math.min(0.6, Number.isFinite(opacity) ? opacity : 0)),
+      isCustom: Boolean(bucket.glow_color || bucket.glow_opacity != null),
+    };
+  }
+
+  function resolveScreenShadow(screenKey) {
+    const bucket = state.backgrounds?.[screenKey] || {};
+    const accentHex = resolveAccentHex(state.activeTheme);
+    const overrideStyle = bucket.shadow_style || '';
+    const style = overrideStyle || state.shadowStyle || 'halftone';
+    const glowColorRaw = bucket.shadow_glow_color || state.shadowGlowColor || '';
+    const glowOpacity = bucket.shadow_glow_opacity != null ? Number(bucket.shadow_glow_opacity) : state.shadowGlowOpacity;
+    const softBlur = bucket.soft_shadow_blur != null ? Number(bucket.soft_shadow_blur) : state.softShadowBlur;
+    const softOpacity = bucket.soft_shadow_opacity != null ? Number(bucket.soft_shadow_opacity) : state.softShadowOpacity;
+    return {
+      overrideStyle,
+      style,
+      glowColorRaw,
+      glowColorHex: toHex6(glowColorRaw || accentHex, accentHex),
+      glowOpacity: Math.max(0.05, Math.min(1, Number.isFinite(glowOpacity) ? glowOpacity : 0.45)),
+      softBlur: Math.max(4, Math.min(44, Number.isFinite(softBlur) ? softBlur : 20)),
+      softOpacity: Math.max(0.08, Math.min(0.6, Number.isFinite(softOpacity) ? softOpacity : 0.20)),
+    };
+  }
+
+  function resolveStampTokenPreview(rawToken, fallbackHex) {
+    const accentHex = resolveAccentHex(state.activeTheme);
+    const darkHlHex = toHex6(state.backgrounds?.dark?.highlight, '#FFE600');
+    if (rawToken === 'accent') return accentHex;
+    if (rawToken === 'yellow') return darkHlHex;
+    return toHex6(rawToken, fallbackHex);
+  }
+
+  function resolveScreenStamp(screenKey) {
+    const bucket = state.backgrounds?.[screenKey] || {};
+    const accentHex = resolveAccentHex(state.activeTheme);
+    const darkHlHex = toHex6(state.backgrounds?.dark?.highlight, '#FFE600');
+    const borderToken = bucket.stamp_color !== undefined ? bucket.stamp_color : state.stampColor;
+    const bgToken = bucket.stamp_bg !== undefined ? bucket.stamp_bg : state.stampBg;
+    const textToken = bucket.stamp_text_color !== undefined ? bucket.stamp_text_color : state.stampTextColor;
+    const autoBorderHex = screenKey === 'paper'
+      ? (bucket.stamp_tone === 'yellow' ? darkHlHex : (bucket.stamp_tone === 'white' ? '#FFFFFF' : accentHex))
+      : (bucket.stamp_tone === 'accent' ? accentHex : (bucket.stamp_tone === 'white' ? '#FFFFFF' : darkHlHex));
+    const borderHex = resolveStampTokenPreview(borderToken, autoBorderHex);
+    const autoBgHex = relativeLuminance(borderHex) > 0.42 ? '#18181D' : '#FFFFFF';
+    const bgHex = bgToken === 'transparent' ? 'transparent' : toHex6(bgToken, autoBgHex);
+    const textHex = resolveStampTokenPreview(textToken, borderHex);
+    return { borderToken, bgToken, textToken, borderHex, bgHex, textHex };
+  }
+
+  function resolveScreenTokenChoice(screenKey, bucketKey, globalKey, autoHexFn) {
+    const bucket = state.backgrounds?.[screenKey] || {};
+    const hasPerScreen = ['paper', 'dark', 'alert'].some(k => Boolean(state.backgrounds?.[k]?.[bucketKey]));
+    const token = bucket[bucketKey] !== undefined
+      ? bucket[bucketKey]
+      : (!hasPerScreen ? (state[globalKey] || '') : '');
+    const autoHex = autoHexFn(screenKey);
+    return {
+      token,
+      hex: resolveStampTokenPreview(token, autoHex),
+      autoHex,
+    };
+  }
+
+  function resolveScreenArrow(screenKey) {
+    const accentHex = resolveAccentHex(state.activeTheme);
+    const darkHlHex = toHex6(state.backgrounds?.dark?.highlight, '#FFE600');
+    return resolveScreenTokenChoice(screenKey, 'arrow_color', 'arrowColor', k =>
+      k === 'dark' ? darkHlHex : (k === 'alert' ? resolveScreenPropHex('alert', 'ink') : accentHex)
+    );
+  }
+
+  function resolveScreenLettering(screenKey) {
+    const darkHlHex = toHex6(state.backgrounds?.dark?.highlight, '#FFE600');
+    return resolveScreenTokenChoice(screenKey, 'lettering_color', 'letteringColor', k =>
+      k === 'dark' ? darkHlHex : (k === 'alert' ? resolveScreenPropHex('alert', 'ink') : resolveScreenPropHex('paper', 'ink'))
+    );
+  }
+
+  function resolveScreenKpi(screenKey) {
+    const darkHlHex = toHex6(state.backgrounds?.dark?.highlight, '#FFE600');
+    return resolveScreenTokenChoice(screenKey, 'kpi_color', 'kpiColor', k =>
+      k === 'dark' ? darkHlHex : (k === 'alert' ? resolveScreenPropHex('alert', 'highlight') : resolveScreenPropHex('paper', 'highlight'))
+    );
+  }
+
+  function resolveScreenBorder(screenKey) {
+    const bucket = state.backgrounds?.[screenKey] || {};
+    const hasPerScreen = ['paper', 'dark', 'alert'].some(k => Boolean(state.backgrounds?.[k]?.border_color));
+    const raw = bucket.border_color || (!hasPerScreen ? state.borderColor : '') || '';
+    const autoColor = state.cardSurface === 'glass'
+      ? (screenKey === 'dark' ? 'rgba(255,255,255,0.22)' : (screenKey === 'alert' ? 'rgba(255,255,255,0.28)' : '#111111'))
+      : (screenKey === 'dark' ? 'rgba(255,255,255,0.22)' : '#111111');
+    const effective = raw || autoColor;
+    return {
+      raw: bucket.border_color || '',
+      effective,
+      hex: toHex6(effective, '#111111'),
+    };
+  }
+
+  function migrateLegacyGlobalKey(bucketKey, globalKey) {
+    const legacyVal = state[globalKey];
+    if (!legacyVal) return;
+    const hasAny = ['paper', 'dark', 'alert'].some(m => Boolean(state.backgrounds?.[m]?.[bucketKey]));
+    if (!hasAny) {
+      for (const m of ['paper', 'dark', 'alert']) {
+        const b = ensureBgBucket(m);
+        if (!b[bucketKey]) b[bucketKey] = legacyVal;
+      }
+    }
+    state[globalKey] = '';
   }
 
   function setPreviewBg(bgKey) {
@@ -720,6 +856,7 @@
     state.vignetteOpacity = Number(bs.vignette_opacity ?? 0.14);
     state.whiteGlowColor = (bs.white_glow_color && bs.white_glow_color.toUpperCase() !== '#FFFFFF') ? bs.white_glow_color.toUpperCase() : '';
     state.glowOpacity = Number(bs.dark_white_glow_opacity ?? 0.18);
+    state.alertGlowOpacity = Number(bs.alert_white_glow_opacity ?? state.glowOpacity);
     state.outroGlowColor = bs.outro_glow_color || '';
     state.outroGlowOpacity = Number(bs.outro_glow_opacity ?? 0.08);
 
@@ -747,8 +884,12 @@
     state.shadowStyle = cd.shadow_style || 'halftone';
     state.shadowGlowColor = cd.shadow_glow_color || '';
     state.shadowGlowOpacity = cd.shadow_glow_opacity != null ? Number(cd.shadow_glow_opacity) : 0.45;
+    state.softShadowBlur = cd.soft_shadow_blur != null ? Number(cd.soft_shadow_blur) : 20;
+    state.softShadowOpacity = cd.soft_shadow_opacity != null ? Number(cd.soft_shadow_opacity) : 0.20;
     state.kpiColor = cd.kpi_color || '';
     state.stampColor = cd.stamp_color || '';
+    state.stampBg = cd.stamp_bg || '';
+    state.stampTextColor = cd.stamp_text_color || '';
     state.arrowColor = patch.arrow_defaults?.color || '';
     state.halftoneOffset = Number(cd.halftone_offset ?? 18);
     state.borderWidth = Number(cd.border_width ?? 0);
@@ -1069,38 +1210,70 @@
     return Math.max(r, g, b) - Math.min(r, g, b) >= 24;
   }
 
-  function resolveQuickBadgeToken(token, accentHex) {
-    if (token === 'accent') return accentHex;
-    if (token === 'highlight') return resolveScreenPropHex('dark', 'highlight');
-    return toHex6(token, accentHex);
-  }
-
-  function resolveAutoBadgeFillHex(accentHex) {
-    const scr = getActiveEditScreen();
-    if (inspBadgeContext === 'accent') {
-      return scr === 'dark'
-        ? resolveScreenPropHex('dark', 'accent_card')
-        : resolveScreenPropHex('dark', 'highlight');
+  function resolveAutoBadgeFillFor(screenKey, variant) {
+    const accentHex = resolveAccentHex(state.activeTheme);
+    const darkHlHex = toHex6(state.backgrounds?.dark?.highlight, '#FFE600');
+    if (variant === 'accent') {
+      return screenKey === 'dark' ? '#111111' : darkHlHex;
     }
-    return scr === 'dark' ? resolveScreenPropHex('dark', 'highlight') : accentHex;
+    return screenKey === 'dark' ? darkHlHex : accentHex;
   }
 
-  function resolveAutoBadgeInkHex(accentHex) {
-    const scr = getActiveEditScreen();
+  function resolveAutoBadgeInkFor(screenKey, variant, explicitFillHex = '') {
+    const accentHex = resolveAccentHex(state.activeTheme);
+    const darkHlHex = toHex6(state.backgrounds?.dark?.highlight, '#FFE600');
+    const contrastOn = hex => (relativeLuminance(hex) > 0.55 ? '#111111' : '#FFFFFF');
     if (state.badgeStyle === 'solid' || state.badgeStyle === 'bordered') {
-      if (state.badgeFill) return relativeLuminance(state.badgeFill) > 0.55 ? '#111111' : '#FFFFFF';
-      if (inspBadgeContext === 'accent') {
-        const autoFill = resolveAutoBadgeFillHex(accentHex);
-        return scr === 'dark'
+      if (explicitFillHex) return contrastOn(explicitFillHex);
+      if (variant === 'accent') {
+        return screenKey === 'dark'
           ? resolveScreenPropHex('dark', 'accent_card_ink')
-          : (relativeLuminance(autoFill) > 0.55 ? '#111111' : '#FFFFFF');
+          : contrastOn(darkHlHex);
       }
-      return scr === 'dark' ? '#111111' : '#FFFFFF';
+      return screenKey === 'dark' ? contrastOn(darkHlHex) : '#FFFFFF';
     }
-    if (inspBadgeContext === 'accent' && scr === 'dark') {
+    if (variant === 'accent' && screenKey === 'dark') {
       return resolveScreenPropHex('dark', 'accent_card_ink');
     }
-    return scr === 'dark' ? resolveScreenPropHex('dark', 'highlight') : accentHex;
+    return screenKey === 'dark' ? darkHlHex : (variant === 'accent' ? darkHlHex : accentHex);
+  }
+
+  function resolveScreenBadge(screenKey, variant) {
+    const bucket = state.backgrounds?.[screenKey] || {};
+    const fillKey = variant === 'accent' ? 'accent_badge_fill' : 'badge_fill';
+    const inkKey = variant === 'accent' ? 'accent_badge_ink' : 'badge_ink';
+    const hasAnyFill = ['paper', 'dark', 'alert'].some(
+      k => Boolean(state.backgrounds?.[k]?.badge_fill || state.backgrounds?.[k]?.accent_badge_fill)
+    );
+    const hasAnyInk = ['paper', 'dark', 'alert'].some(
+      k => Boolean(state.backgrounds?.[k]?.badge_ink || state.backgrounds?.[k]?.accent_badge_ink)
+    );
+    const fillRaw = bucket[fillKey] || (!hasAnyFill ? state.badgeFill : '') || '';
+    const inkRaw = bucket[inkKey] || (!hasAnyInk ? state.badgeInk : '') || '';
+    const autoFillHex = resolveAutoBadgeFillFor(screenKey, variant);
+    const fillHex = toHex6(fillRaw || autoFillHex, autoFillHex);
+    const autoInkHex = resolveAutoBadgeInkFor(screenKey, variant, fillRaw ? fillHex : '');
+    const inkHex = toHex6(inkRaw || autoInkHex, autoInkHex);
+    return { fillRaw, inkRaw, fillHex, inkHex };
+  }
+
+  function migrateLegacyBadgeChannel(channel) {
+    const kNorm = channel === 'fill' ? 'badge_fill' : 'badge_ink';
+    const kAcc = channel === 'fill' ? 'accent_badge_fill' : 'accent_badge_ink';
+    const legacyKey = channel === 'fill' ? 'badgeFill' : 'badgeInk';
+    const legacyVal = state[legacyKey];
+    if (!legacyVal) return;
+    const hasAnyPerScreen = ['paper', 'dark', 'alert'].some(
+      m => Boolean(state.backgrounds?.[m]?.[kNorm] || state.backgrounds?.[m]?.[kAcc])
+    );
+    if (!hasAnyPerScreen) {
+      for (const m of ['paper', 'dark', 'alert']) {
+        const b = ensureBgBucket(m);
+        if (!b[kNorm]) b[kNorm] = legacyVal;
+        if (!b[kAcc]) b[kAcc] = legacyVal;
+      }
+    }
+    state[legacyKey] = '';
   }
 
   function deriveAlertBgHex(keyOrHex, nextAccentHex) {
@@ -1179,8 +1352,14 @@
       darkBucket.highlight_bg = mixHex('#18181B', nextAccentHex, 0.28);
     }
 
-    for (const field of ['badgeFill', 'shadowGlowColor', 'outroGlowColor', 'ctaButtonBg', 'kpiColor', 'stampColor', 'arrowColor']) {
+    for (const field of ['badgeFill', 'shadowGlowColor', 'outroGlowColor', 'ctaButtonBg', 'kpiColor', 'stampColor', 'stampTextColor', 'arrowColor']) {
       if (samePrev(state[field])) state[field] = '';
+    }
+    for (const bucket of Object.values(state.backgrounds || {})) {
+      if (!bucket || typeof bucket !== 'object') continue;
+      for (const bk of ['shadow_glow_color', 'stamp_color', 'stamp_text_color', 'badge_fill', 'badge_ink', 'accent_badge_fill', 'accent_badge_ink', 'arrow_color', 'lettering_color', 'kpi_color']) {
+        if (samePrev(bucket[bk])) bucket[bk] = '';
+      }
     }
     for (const field of ['letteringColor', 'ctaDoneBg', 'ctaBadgeBg']) {
       if (samePrev(state[field])) state[field] = nextAccentHex;
@@ -1195,8 +1374,6 @@
       hexInput.value = hexVal;
       hexInput.classList.remove('invalid');
     }
-    if (!state.badgeFill) setColorWithHex('badgeFillColor', hexVal);
-    if (!state.badgeInk) setColorWithHex('badgeInkColor', resolveAutoBadgeInkHex(hexVal));
     syncScreenColorControls();
   }
 
@@ -1955,25 +2132,150 @@
         : `Вернуть цвета экрана «${meta.label}» по умолчанию`;
     }
 
+    const syncBadgeAndDots = (cardEl, activeScreen, dotColorFn) => {
+      if (!cardEl) return;
+      const metaCur = SCREEN_META[activeScreen] || SCREEN_META.paper;
+      const bgCur = resolveScreenPropHex(activeScreen, 'bg');
+      const nameEl = cardEl.querySelector('[data-sc-name]');
+      const dotEl = cardEl.querySelector('.sc-badge-dot');
+      if (nameEl) nameEl.textContent = metaCur.label;
+      if (dotEl) dotEl.style.background = bgCur;
+      cardEl.querySelectorAll('.sc-dot[data-sc-switch]').forEach(dotBtn => {
+        const sKey = dotBtn.dataset.scSwitch;
+        const sMeta = SCREEN_META[sKey];
+        dotBtn.style.background = dotColorFn(sKey);
+        dotBtn.classList.toggle('active', sKey === activeScreen);
+        dotBtn.classList.toggle('is-off', Boolean(sMeta && !state.allowedBackgrounds.includes(sMeta.bgFlag)));
+      });
+    };
+
     document.querySelectorAll('.sc-color-card[data-sc-prop]').forEach(card => {
       const prop = card.dataset.scProp;
-      const nameEl = card.querySelector('[data-sc-name]');
-      const dotEl = card.querySelector('.sc-badge-dot');
-      if (nameEl) nameEl.textContent = meta.label;
-      if (dotEl) dotEl.style.background = screenBgHex;
-
+      if (prop === 'glow_color') return;
       const colorInput = card.querySelector(`[data-sc-input="${prop}"]`);
       if (colorInput?.id) {
         setColorWithHex(colorInput.id, resolveScreenPropHex(activeScreen, prop));
       }
+      syncBadgeAndDots(card, activeScreen, sKey => resolveScreenPropHex(sKey, prop));
+    });
 
-      card.querySelectorAll('.sc-dot[data-sc-switch]').forEach(dotBtn => {
-        const sKey = dotBtn.dataset.scSwitch;
-        const sMeta = SCREEN_META[sKey];
-        dotBtn.style.background = resolveScreenPropHex(sKey, prop);
-        dotBtn.classList.toggle('active', sKey === activeScreen);
-        dotBtn.classList.toggle('is-off', Boolean(sMeta && !state.allowedBackgrounds.includes(sMeta.bgFlag)));
+    // Свечение фона по экранам
+    const bgGlow = resolveScreenBgGlow(activeScreen);
+    setColorWithHex('screenBgGlowColor', bgGlow.color);
+    byId('resetScreenGlowBtn')?.classList.toggle('active', !bgGlow.isCustom);
+    const bgGlowRangeEl = byId('screenBgGlowRange');
+    if (bgGlowRangeEl) {
+      bgGlowRangeEl.value = String(Math.round(bgGlow.opacity * 100));
+      syncRangeTrack(bgGlowRangeEl, byId('screenBgGlowVal'), '%');
+    }
+    syncBadgeAndDots(byId('screenGlowCard'), activeScreen, sKey => {
+      const g = resolveScreenBgGlow(sKey);
+      return g.opacity > 0.005 ? g.color : resolveScreenPropHex(sKey, 'bg');
+    });
+
+    // Тень карточек по экранам, мягкая тень и свечение карточек
+    const scrShadow = resolveScreenShadow(activeScreen);
+    byId('screenShadowPills')?.querySelectorAll('[data-scr-shadow]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.scrShadow === scrShadow.overrideStyle);
+    });
+    syncBadgeAndDots(byId('screenShadowCard'), activeScreen, sKey => resolveScreenPropHex(sKey, 'bg'));
+
+    const shadowOffsetRowEl = byId('shadowOffsetRow');
+    if (shadowOffsetRowEl) shadowOffsetRowEl.hidden = !(scrShadow.style === 'halftone' || scrShadow.style === 'hard');
+    const softShadowRowEl = byId('softShadowRow');
+    if (softShadowRowEl) softShadowRowEl.hidden = scrShadow.style !== 'soft';
+    const softBlurEl = byId('softShadowBlurRange');
+    if (softBlurEl) {
+      softBlurEl.value = String(Math.round(scrShadow.softBlur));
+      syncRangeTrack(softBlurEl, byId('softShadowBlurVal'), ' px');
+    }
+    const softOpEl = byId('softShadowOpacityRange');
+    if (softOpEl) {
+      softOpEl.value = String(Math.round(scrShadow.softOpacity * 100));
+      syncRangeTrack(softOpEl, byId('softShadowOpacityVal'), '%');
+    }
+    const curBgBucket = state.backgrounds?.[activeScreen] || {};
+    byId('resetSoftShadowBtn')?.classList.toggle(
+      'active',
+      curBgBucket.soft_shadow_blur == null && curBgBucket.soft_shadow_opacity == null && state.softShadowBlur === 20 && Math.abs(state.softShadowOpacity - 0.2) < 0.005
+    );
+    syncBadgeAndDots(softShadowRowEl, activeScreen, sKey => resolveScreenPropHex(sKey, 'bg'));
+
+    const shadowGlowRowEl = byId('shadowGlowRow');
+    if (shadowGlowRowEl) shadowGlowRowEl.hidden = scrShadow.style !== 'glow';
+    setColorWithHex('shadowGlowColorInput', scrShadow.glowColorHex);
+    byId('resetShadowGlowBtn')?.classList.toggle('active', !scrShadow.glowColorRaw);
+    const shGlowOpEl = byId('shadowGlowOpacityRange');
+    if (shGlowOpEl) {
+      shGlowOpEl.value = String(Math.round(scrShadow.glowOpacity * 100));
+      syncRangeTrack(shGlowOpEl, byId('shadowGlowOpacityVal'), '%');
+    }
+    syncBadgeAndDots(shadowGlowRowEl, activeScreen, sKey => {
+      const sh = resolveScreenShadow(sKey);
+      return sh.style === 'glow' ? sh.glowColorHex : resolveScreenPropHex(sKey, 'bg');
+    });
+
+    // Печати по экранам (рамка, фон внутри, текст внутри)
+    const scrStamp = resolveScreenStamp(activeScreen);
+    byId('stampColorPills')?.querySelectorAll('[data-scol]').forEach(btn => {
+      btn.classList.toggle('active', scrStamp.borderToken === btn.dataset.scol);
+    });
+    setColorWithHex('stampColorInput', scrStamp.borderHex);
+    syncBadgeAndDots(byId('stampBorderCard'), activeScreen, sKey => resolveScreenStamp(sKey).borderHex);
+
+    byId('stampBgPills')?.querySelectorAll('[data-sbg]').forEach(btn => {
+      btn.classList.toggle('active', scrStamp.bgToken === btn.dataset.sbg);
+    });
+    setColorWithHex('stampBgColorInput', scrStamp.bgHex === 'transparent' ? '#FFFFFF' : scrStamp.bgHex);
+    syncBadgeAndDots(byId('stampBgCard'), activeScreen, sKey => {
+      const st = resolveScreenStamp(sKey);
+      return st.bgHex === 'transparent' ? resolveScreenPropHex(sKey, 'bg') : st.bgHex;
+    });
+
+    byId('stampTextPills')?.querySelectorAll('[data-stcol]').forEach(btn => {
+      btn.classList.toggle('active', scrStamp.textToken === btn.dataset.stcol);
+    });
+    setColorWithHex('stampTextColorInput', scrStamp.textHex);
+    syncBadgeAndDots(byId('stampTextCard'), activeScreen, sKey => resolveScreenStamp(sKey).textHex);
+
+    // Значки и цвет иконок по экранам и типам карточек (обычная / акцентная)
+    const hasBadgeFill = state.badgeStyle === 'solid' || state.badgeStyle === 'bordered';
+    const badgeFillGridEl = byId('badgeFillGrid');
+    if (badgeFillGridEl) badgeFillGridEl.hidden = !hasBadgeFill;
+    [
+      ['badgeFillNormalCard', 'badgeFillColor', 'resetBadgeFillBtn', 'normal', 'fill'],
+      ['badgeFillAccentCard', 'accentBadgeFillColor', 'resetAccentBadgeFillBtn', 'accent', 'fill'],
+      ['badgeInkNormalCard', 'badgeInkColor', 'resetBadgeInkBtn', 'normal', 'ink'],
+      ['badgeInkAccentCard', 'accentBadgeInkColor', 'resetAccentBadgeInkBtn', 'accent', 'ink'],
+    ].forEach(([cardId, inputId, resetBtnId, variant, kind]) => {
+      const curBadge = resolveScreenBadge(activeScreen, variant);
+      const hex = kind === 'fill' ? curBadge.fillHex : curBadge.inkHex;
+      const raw = kind === 'fill' ? curBadge.fillRaw : curBadge.inkRaw;
+      setColorWithHex(inputId, hex);
+      byId(resetBtnId)?.classList.toggle('active', !raw);
+      syncBadgeAndDots(byId(cardId), activeScreen, sKey => {
+        const sb = resolveScreenBadge(sKey, variant);
+        return kind === 'fill' ? sb.fillHex : sb.inkHex;
       });
+    });
+
+    // Обводка, доп. текст, леттеринг и стрелки по экранам
+    const scrBorder = resolveScreenBorder(activeScreen);
+    setColorWithHex('borderColorInput', scrBorder.hex);
+    byId('resetBorderColorBtn')?.classList.toggle('active', !scrBorder.raw);
+    syncBadgeAndDots(byId('borderColorCard'), activeScreen, sKey => resolveScreenBorder(sKey).hex);
+
+    [
+      ['kpiColorCard', 'kpiColorPills', 'kpicol', 'kpiColorInput', resolveScreenKpi],
+      ['letteringColorCard', 'letteringColorPills', 'lcol', 'letteringColorInput', resolveScreenLettering],
+      ['arrowColorCard', 'arrowColorPills', 'acol', 'arrowColorInput', resolveScreenArrow],
+    ].forEach(([cardId, pillsId, attr, inputId, resolver]) => {
+      const cur = resolver(activeScreen);
+      byId(pillsId)?.querySelectorAll(`[data-${attr}]`).forEach(btn => {
+        btn.classList.toggle('active', cur.token === btn.dataset[attr]);
+      });
+      setColorWithHex(inputId, cur.hex);
+      syncBadgeAndDots(byId(cardId), activeScreen, sKey => resolver(sKey).hex);
     });
 
     const hlResetBtn = byId('resetHighlightAutoBtn');
@@ -2018,29 +2320,6 @@
       btn.classList.toggle('active', Number(btn.dataset.angle) === Number(state.accentGradAngle));
     });
 
-    const hasBadgeFill = state.badgeStyle === 'solid' || state.badgeStyle === 'bordered';
-    const badgeFillCardEl = byId('badgeFillCard');
-    if (badgeFillCardEl) badgeFillCardEl.hidden = !hasBadgeFill;
-    const autoBadgeFillHex = resolveAutoBadgeFillHex(accentHex);
-    setColorWithHex('badgeFillColor', toHex6(state.badgeFill || autoBadgeFillHex, autoBadgeFillHex));
-    byId('resetBadgeFillBtn')?.classList.toggle('active', !state.badgeFill);
-    const autoBadgeInkHex = resolveAutoBadgeInkHex(accentHex);
-    setColorWithHex('badgeInkColor', toHex6(state.badgeInk || autoBadgeInkHex, autoBadgeInkHex));
-    byId('resetBadgeInkBtn')?.classList.toggle('active', !state.badgeInk);
-    [
-      ['badgeFillDots', 'qfill', state.badgeFill],
-      ['badgeInkDots', 'qink', state.badgeInk],
-    ].forEach(([dotsId, attr, curVal]) => {
-      const curHex = curVal ? toHex6(curVal, '') : '';
-      byId(dotsId)?.querySelectorAll('.sc-dot').forEach(dot => {
-        const dotHex = resolveQuickBadgeToken(dot.dataset[attr], accentHex);
-        dot.style.background = dotHex;
-        dot.classList.toggle('active', Boolean(curHex) && curHex === dotHex);
-      });
-    });
-    setColorWithHex('borderColorInput', toHex6(state.borderColor, '#111111'));
-    setColorWithHex('letteringColorInput', toHex6(state.letteringColor && state.letteringColor !== 'accent' ? state.letteringColor : accentHex, accentHex));
-
     setActiveWizTab(state.activeTab || 'base');
     syncScreenColorControls();
     byId('templatePills')?.querySelectorAll('[data-tpl]').forEach(btn => btn.classList.toggle('active', btn.dataset.tpl === state.template));
@@ -2071,31 +2350,9 @@
       const el = byId(id);
       if (el) el.hidden = Boolean(hidden);
     };
-    const usesOffset = state.shadowStyle === 'halftone' || state.shadowStyle === 'hard';
-    setRowHidden('shadowOffsetRow', !usesOffset);
     byId('shadowOffsetPills')?.querySelectorAll('[data-offset]').forEach(btn => btn.classList.toggle('active', Number(btn.dataset.offset) === state.halftoneOffset));
-    const usesGlow = state.shadowStyle === 'glow';
-    setRowHidden('shadowGlowRow', !usesGlow);
-    setColorWithHex('shadowGlowColorInput', toHex6(state.shadowGlowColor || accentHex, accentHex));
-    byId('resetShadowGlowBtn')?.classList.toggle('active', !state.shadowGlowColor);
-    const shGlowOpEl = byId('shadowGlowOpacityRange');
-    if (shGlowOpEl) {
-      shGlowOpEl.value = String(Math.round(state.shadowGlowOpacity * 100));
-      syncRangeTrack(shGlowOpEl, byId('shadowGlowOpacityVal'), '%');
-    }
     byId('borderWidthPills')?.querySelectorAll('[data-bw]').forEach(btn => btn.classList.toggle('active', Number(btn.dataset.bw) === state.borderWidth));
 
-    const syncOptionalTokenColor = (pillsId, attr, inputId, rawVal) => {
-      const hexPreview = toHex6(
-        rawVal === 'yellow' ? darkHlHex : (rawVal && rawVal !== 'accent' ? rawVal : accentHex),
-        accentHex
-      );
-      byId(pillsId)?.querySelectorAll(`[data-${attr}]`).forEach(btn => btn.classList.toggle('active', rawVal === btn.dataset[attr]));
-      setColorWithHex(inputId, hexPreview);
-    };
-    syncOptionalTokenColor('kpiColorPills', 'kpicol', 'kpiColorInput', state.kpiColor);
-    syncOptionalTokenColor('arrowColorPills', 'acol', 'arrowColorInput', state.arrowColor);
-    syncOptionalTokenColor('stampColorPills', 'scol', 'stampColorInput', state.stampColor);
     setRowHidden('arrowColorRow', !state.arrows);
     setRowHidden('stampColorRow', !state.stamps);
 
@@ -2127,17 +2384,11 @@
       vigEl.value = String(Math.round(state.vignetteOpacity * 100));
       syncRangeTrack(vigEl, byId('vignetteVal'), '%');
     }
-    const bgGlowControls = [
-      ['whiteGlowColorInput', 'whiteGlowColor', '#FFFFFF', 'glowRange', 'glowVal', 'glowOpacity'],
-      ['outroGlowColorInput', 'outroGlowColor', accentHex, 'outroGlowRange', 'outroGlowVal', 'outroGlowOpacity'],
-    ];
-    for (const [colorId, colorField, fallbackHex, rangeId, valId, opField] of bgGlowControls) {
-      setColorWithHex(colorId, toHex6(state[colorField] || fallbackHex, fallbackHex));
-      const rEl = byId(rangeId);
-      if (rEl) {
-        rEl.value = String(Math.round(state[opField] * 100));
-        syncRangeTrack(rEl, byId(valId), '%');
-      }
+    setColorWithHex('outroGlowColorInput', toHex6(state.outroGlowColor || accentHex, accentHex));
+    const outroEl = byId('outroGlowRange');
+    if (outroEl) {
+      outroEl.value = String(Math.round(state.outroGlowOpacity * 100));
+      syncRangeTrack(outroEl, byId('outroGlowVal'), '%');
     }
 
     byId('fontPills')?.querySelectorAll('[data-font]').forEach(btn => btn.classList.toggle('active', btn.dataset.font === state.displayFont));
@@ -2148,10 +2399,6 @@
       letSzEl.value = String(state.letteringSize);
       syncRangeTrack(letSzEl, byId('letteringSizeVal'), ' px');
     }
-    byId('letteringColorPills')?.querySelectorAll('[data-lcol]').forEach(btn => {
-      const targetCol = btn.dataset.lcol;
-      btn.classList.toggle('active', state.letteringColor === targetCol);
-    });
 
     byId('keywordStylePills')?.querySelectorAll('[data-kw]').forEach(btn => btn.classList.toggle('active', btn.dataset.kw === state.keywordStyle));
     const isPillKw = state.keywordStyle === 'highlight_pill';
@@ -2872,6 +3119,12 @@
     });
 
     byId('resetScreenColorsBtn')?.addEventListener('click', () => {
+      migrateLegacyBadgeChannel('fill');
+      migrateLegacyBadgeChannel('ink');
+      migrateLegacyGlobalKey('arrow_color', 'arrowColor');
+      migrateLegacyGlobalKey('lettering_color', 'letteringColor');
+      migrateLegacyGlobalKey('kpi_color', 'kpiColor');
+      migrateLegacyGlobalKey('border_color', 'borderColor');
       const preset = presets.find(p => p.id === state.presetId);
       const screenKey = getActiveEditScreen();
       const presetBgs = preset?.design_patch?.backgrounds || baseTokens?.backgrounds || {};
@@ -2885,7 +3138,16 @@
         ensureBgBucket(screenKey);
       }
       if (screenKey === 'paper') ensureBgBucket('paper').highlight = '';
-      for (const optKey of ['highlight_bg', 'card_ink', 'accent_card', 'accent_card_ink', 'card_grad_to', 'card_grad_angle', 'accent_card_grad_to', 'accent_card_grad_angle']) {
+      for (const optKey of [
+        'highlight_bg', 'card_ink', 'accent_card', 'accent_card_ink',
+        'card_grad_to', 'card_grad_angle', 'accent_card_grad_to', 'accent_card_grad_angle',
+        'shadow_style', 'shadow_glow_color', 'shadow_glow_opacity',
+        'soft_shadow_blur', 'soft_shadow_opacity',
+        'glow_color', 'glow_opacity',
+        'stamp_color', 'stamp_bg', 'stamp_text_color',
+        'badge_fill', 'badge_ink', 'accent_badge_fill', 'accent_badge_ink',
+        'arrow_color', 'lettering_color', 'kpi_color', 'border_color',
+      ]) {
         if (!src || !(optKey in src)) ensureBgBucket(screenKey)[optKey] = '';
       }
       syncControlsUI();
@@ -2999,12 +3261,58 @@
       refreshLivePreview();
     });
 
+    const flashApplyAllBtn = btn => {
+      if (!btn) return;
+      btn.classList.add('is-applied');
+      btn.textContent = 'Готово';
+      clearTimeout(btn._applyTimer);
+      btn._applyTimer = setTimeout(() => {
+        btn.classList.remove('is-applied');
+        btn.textContent = 'На все';
+      }, 1200);
+    };
+
     byId('shadowPills')?.addEventListener('click', e => {
       const btn = e.target.closest('[data-shadow]');
       if (!btn) return;
       state.shadowStyle = btn.dataset.shadow;
+      const scr = getActiveEditScreen();
+      if (state.backgrounds?.[scr]?.shadow_style) state.backgrounds[scr].shadow_style = '';
       if (state.shadowStyle === 'halftone' && state.halftoneOffset === 0) state.halftoneOffset = 18;
       if (state.shadowStyle === 'hard' && state.halftoneOffset === 0) state.halftoneOffset = 14;
+      syncControlsUI();
+      refreshLivePreview();
+    });
+
+    byId('screenShadowPills')?.addEventListener('click', e => {
+      const btn = e.target.closest('[data-scr-shadow]');
+      if (!btn) return;
+      const val = btn.dataset.scrShadow;
+      const scr = getActiveEditScreen();
+      ensureBgBucket(scr).shadow_style = val;
+      if (val === 'halftone' && state.halftoneOffset === 0) state.halftoneOffset = 18;
+      if (val === 'hard' && state.halftoneOffset === 0) state.halftoneOffset = 14;
+      syncControlsUI();
+      refreshLivePreview();
+    });
+
+    byId('applyAllShadowBtn')?.addEventListener('click', e => {
+      const scr = getActiveEditScreen();
+      const cur = resolveScreenShadow(scr);
+      state.shadowStyle = cur.style;
+      state.shadowGlowColor = cur.glowColorRaw;
+      state.shadowGlowOpacity = cur.glowOpacity;
+      state.softShadowBlur = cur.softBlur;
+      state.softShadowOpacity = cur.softOpacity;
+      for (const m of ['paper', 'dark', 'alert']) {
+        const b = ensureBgBucket(m);
+        b.shadow_style = '';
+        b.shadow_glow_color = cur.glowColorRaw;
+        b.shadow_glow_opacity = cur.glowOpacity;
+        b.soft_shadow_blur = cur.softBlur;
+        b.soft_shadow_opacity = cur.softOpacity;
+      }
+      flashApplyAllBtn(e.currentTarget);
       syncControlsUI();
       refreshLivePreview();
     });
@@ -3017,23 +3325,105 @@
       refreshLivePreview();
     });
 
+    const updateActiveSoftShadow = (field, bucketKey, val) => {
+      const scr = getActiveEditScreen();
+      if (state.backgrounds?.[scr]?.shadow_style) {
+        ensureBgBucket(scr)[bucketKey] = val;
+      } else {
+        state[field] = val;
+        if (state.backgrounds?.[scr]) state.backgrounds[scr][bucketKey] = '';
+      }
+    };
+
+    byId('softShadowBlurRange')?.addEventListener('input', e => {
+      const val = Math.max(4, Math.min(44, Number(e.target.value)));
+      updateActiveSoftShadow('softShadowBlur', 'soft_shadow_blur', val);
+      syncRangeTrack(e.target, byId('softShadowBlurVal'), ' px');
+      byId('resetSoftShadowBtn')?.classList.remove('active');
+      refreshLivePreview();
+    });
+
+    byId('softShadowOpacityRange')?.addEventListener('input', e => {
+      const val = Math.max(0.08, Math.min(0.6, Number(e.target.value) / 100));
+      updateActiveSoftShadow('softShadowOpacity', 'soft_shadow_opacity', val);
+      syncRangeTrack(e.target, byId('softShadowOpacityVal'), '%');
+      byId('resetSoftShadowBtn')?.classList.remove('active');
+      refreshLivePreview();
+    });
+
+    byId('resetSoftShadowBtn')?.addEventListener('click', () => {
+      const scr = getActiveEditScreen();
+      if (state.backgrounds?.[scr]?.shadow_style) {
+        ensureBgBucket(scr).soft_shadow_blur = '';
+        ensureBgBucket(scr).soft_shadow_opacity = '';
+      } else {
+        state.softShadowBlur = 20;
+        state.softShadowOpacity = 0.20;
+        if (state.backgrounds?.[scr]) {
+          state.backgrounds[scr].soft_shadow_blur = '';
+          state.backgrounds[scr].soft_shadow_opacity = '';
+        }
+      }
+      syncControlsUI();
+      refreshLivePreview();
+    });
+
+    byId('applyAllSoftShadowBtn')?.addEventListener('click', e => {
+      const cur = resolveScreenShadow(getActiveEditScreen());
+      state.softShadowBlur = cur.softBlur;
+      state.softShadowOpacity = cur.softOpacity;
+      for (const m of ['paper', 'dark', 'alert']) {
+        const b = ensureBgBucket(m);
+        b.soft_shadow_blur = cur.softBlur;
+        b.soft_shadow_opacity = cur.softOpacity;
+      }
+      flashApplyAllBtn(e.currentTarget);
+      syncControlsUI();
+      refreshLivePreview();
+    });
+
     byId('shadowGlowColorInput')?.addEventListener('input', e => {
       const val = e.target.value.toUpperCase();
-      state.shadowGlowColor = val;
+      ensureBgBucket(getActiveEditScreen()).shadow_glow_color = val;
       setColorWithHex('shadowGlowColorInput', val);
       byId('resetShadowGlowBtn')?.classList.remove('active');
+      syncScreenColorControls();
       refreshLivePreview();
     });
 
     byId('resetShadowGlowBtn')?.addEventListener('click', () => {
-      state.shadowGlowColor = '';
+      const scr = getActiveEditScreen();
+      ensureBgBucket(scr).shadow_glow_color = '';
+      if (state.shadowGlowColor) {
+        for (const m of ['paper', 'dark', 'alert']) {
+          if (m !== scr && !state.backgrounds?.[m]?.shadow_glow_color) {
+            ensureBgBucket(m).shadow_glow_color = state.shadowGlowColor;
+          }
+        }
+        state.shadowGlowColor = '';
+      }
       syncControlsUI();
       refreshLivePreview();
     });
 
     byId('shadowGlowOpacityRange')?.addEventListener('input', e => {
-      state.shadowGlowOpacity = Math.max(0.1, Math.min(1, Number(e.target.value) / 100));
+      const val = Math.max(0.1, Math.min(1, Number(e.target.value) / 100));
+      ensureBgBucket(getActiveEditScreen()).shadow_glow_opacity = val;
       syncRangeTrack(e.target, byId('shadowGlowOpacityVal'), '%');
+      refreshLivePreview();
+    });
+
+    byId('applyAllShadowGlowBtn')?.addEventListener('click', e => {
+      const cur = resolveScreenShadow(getActiveEditScreen());
+      state.shadowGlowColor = cur.glowColorRaw;
+      state.shadowGlowOpacity = cur.glowOpacity;
+      for (const m of ['paper', 'dark', 'alert']) {
+        const b = ensureBgBucket(m);
+        b.shadow_glow_color = cur.glowColorRaw;
+        b.shadow_glow_opacity = cur.glowOpacity;
+      }
+      flashApplyAllBtn(e.currentTarget);
+      syncControlsUI();
       refreshLivePreview();
     });
 
@@ -3047,8 +3437,30 @@
 
     byId('borderColorInput')?.addEventListener('input', e => {
       const val = e.target.value.toUpperCase();
-      state.borderColor = val;
-      setColorWithHex('borderColorInput', val);
+      migrateLegacyGlobalKey('border_color', 'borderColor');
+      const scr = getActiveEditScreen();
+      ensureBgBucket(scr).border_color = val;
+      ensureContentSceneVisible();
+      syncControlsUI();
+      refreshLivePreview();
+    });
+    byId('resetBorderColorBtn')?.addEventListener('click', () => {
+      migrateLegacyGlobalKey('border_color', 'borderColor');
+      const scr = getActiveEditScreen();
+      ensureBgBucket(scr).border_color = '';
+      ensureContentSceneVisible();
+      syncControlsUI();
+      refreshLivePreview();
+    });
+    byId('applyAllBorderColorBtn')?.addEventListener('click', e => {
+      migrateLegacyGlobalKey('border_color', 'borderColor');
+      const scr = getActiveEditScreen();
+      const applyVal = resolveScreenBorder(scr).effective;
+      for (const m of ['paper', 'dark', 'alert']) {
+        ensureBgBucket(m).border_color = applyVal;
+      }
+      flashApplyAllBtn(e.currentTarget);
+      syncControlsUI();
       refreshLivePreview();
     });
 
@@ -3068,10 +3480,13 @@
       refreshLivePreview();
     });
 
-    const bindBadgeColor = (inputId, stateKey, resetBtnId, dotsId, dotAttr) => {
+    const bindScreenBadgeControl = (inputId, propKey, channel, resetBtnId, applyAllBtnId, variant) => {
       const inp = byId(inputId);
       const applyColorHex = hex => {
-        state[stateKey] = hex.toUpperCase();
+        migrateLegacyBadgeChannel(channel);
+        const scr = getActiveEditScreen();
+        ensureBgBucket(scr)[propKey] = hex.toUpperCase();
+        ensureContentSceneVisible();
         syncControlsUI();
         refreshLivePreview();
       };
@@ -3080,20 +3495,31 @@
         inp.addEventListener('input', applyVal);
         inp.addEventListener('change', applyVal);
       }
-      byId(dotsId)?.addEventListener('click', e => {
-        const dot = e.target.closest('.sc-dot');
-        if (!dot) return;
-        const accentHex = resolveAccentHex(state.activeTheme);
-        applyColorHex(resolveQuickBadgeToken(dot.dataset[dotAttr], accentHex));
-      });
       byId(resetBtnId)?.addEventListener('click', () => {
-        state[stateKey] = '';
+        migrateLegacyBadgeChannel(channel);
+        const scr = getActiveEditScreen();
+        ensureBgBucket(scr)[propKey] = '';
+        ensureContentSceneVisible();
+        syncControlsUI();
+        refreshLivePreview();
+      });
+      byId(applyAllBtnId)?.addEventListener('click', e => {
+        migrateLegacyBadgeChannel(channel);
+        const scr = getActiveEditScreen();
+        const sb = resolveScreenBadge(scr, variant);
+        const applyVal = channel === 'fill' ? (sb.fillRaw || sb.fillHex) : (sb.inkRaw || sb.inkHex);
+        for (const m of ['paper', 'dark', 'alert']) {
+          ensureBgBucket(m)[propKey] = applyVal;
+        }
+        flashApplyAllBtn(e.currentTarget);
         syncControlsUI();
         refreshLivePreview();
       });
     };
-    bindBadgeColor('badgeFillColor', 'badgeFill', 'resetBadgeFillBtn', 'badgeFillDots', 'qfill');
-    bindBadgeColor('badgeInkColor', 'badgeInk', 'resetBadgeInkBtn', 'badgeInkDots', 'qink');
+    bindScreenBadgeControl('badgeFillColor', 'badge_fill', 'fill', 'resetBadgeFillBtn', 'applyAllBadgeFillBtn', 'normal');
+    bindScreenBadgeControl('accentBadgeFillColor', 'accent_badge_fill', 'fill', 'resetAccentBadgeFillBtn', 'applyAllAccentBadgeFillBtn', 'accent');
+    bindScreenBadgeControl('badgeInkColor', 'badge_ink', 'ink', 'resetBadgeInkBtn', 'applyAllBadgeInkBtn', 'normal');
+    bindScreenBadgeControl('accentBadgeInkColor', 'accent_badge_ink', 'ink', 'resetAccentBadgeInkBtn', 'applyAllAccentBadgeInkBtn', 'accent');
 
     byId('badgeLogicPills')?.addEventListener('click', e => {
       const btn = e.target.closest('[data-blogic]');
@@ -3140,16 +3566,6 @@
       refreshLivePreview();
     });
 
-    const focusSceneGlow = () => {
-      const val = Number(byId('releaseTime')?.value || 0);
-      if (state.previewBg) return;
-      const isDefaultWhite = !state.whiteGlowColor || state.whiteGlowColor.toUpperCase() === '#FFFFFF';
-      if (val >= 270 || (isDefaultWhite && val < 90)) {
-        player.pause();
-        player.seek(122);
-        syncSeekTrack();
-      }
-    };
     const focusCtaScene = () => {
       const timeEl = byId('releaseTime');
       if (Number(timeEl?.value || 0) < 270) {
@@ -3159,25 +3575,67 @@
       }
     };
 
-    const bgGlowBindings = [
-      ['whiteGlowColorInput', 'whiteGlowColor', 'glowRange', 'glowVal', 'glowOpacity', 0.4, 0.18, focusSceneGlow],
-      ['outroGlowColorInput', 'outroGlowColor', 'outroGlowRange', 'outroGlowVal', 'outroGlowOpacity', 0.6, 0.12, focusCtaScene],
-    ];
-    for (const [colorId, colorField, rangeId, valId, opField, maxOp, defaultOp, focusFn] of bgGlowBindings) {
-      byId(colorId)?.addEventListener('input', e => {
-        state[colorField] = e.target.value.toUpperCase();
-        if (state[opField] <= 0.005) state[opField] = defaultOp;
-        focusFn();
-        syncControlsUI();
-        refreshLivePreview();
-      });
-      byId(rangeId)?.addEventListener('input', e => {
-        state[opField] = Math.max(0, Math.min(maxOp, Number(e.target.value) / 100));
-        syncRangeTrack(e.target, byId(valId), '%');
-        focusFn();
-        refreshLivePreview();
-      });
-    }
+    byId('screenBgGlowColor')?.addEventListener('input', e => {
+      const val = e.target.value.toUpperCase();
+      const scr = getActiveEditScreen();
+      const bucket = ensureBgBucket(scr);
+      const cur = resolveScreenBgGlow(scr);
+      bucket.glow_color = val;
+      if (cur.opacity <= 0.005) bucket.glow_opacity = scr === 'paper' ? 0.22 : 0.18;
+      else if (bucket.glow_opacity == null) bucket.glow_opacity = cur.opacity;
+      syncControlsUI();
+      refreshLivePreview();
+    });
+
+    byId('screenBgGlowRange')?.addEventListener('input', e => {
+      const val = Math.max(0, Math.min(0.6, Number(e.target.value) / 100));
+      const scr = getActiveEditScreen();
+      const bucket = ensureBgBucket(scr);
+      if (!bucket.glow_color) bucket.glow_color = resolveScreenBgGlow(scr).color;
+      bucket.glow_opacity = val;
+      syncRangeTrack(e.target, byId('screenBgGlowVal'), '%');
+      byId('resetScreenGlowBtn')?.classList.remove('active');
+      syncScreenColorControls();
+      refreshLivePreview();
+    });
+
+    byId('resetScreenGlowBtn')?.addEventListener('click', () => {
+      const scr = getActiveEditScreen();
+      const bucket = ensureBgBucket(scr);
+      bucket.glow_color = '';
+      bucket.glow_opacity = '';
+      syncControlsUI();
+      refreshLivePreview();
+    });
+
+    byId('applyAllBgGlowBtn')?.addEventListener('click', e => {
+      const cur = resolveScreenBgGlow(getActiveEditScreen());
+      state.whiteGlowColor = cur.color === '#FFFFFF' ? '' : cur.color;
+      state.glowOpacity = cur.opacity;
+      state.alertGlowOpacity = cur.opacity;
+      for (const m of ['paper', 'dark', 'alert']) {
+        const b = ensureBgBucket(m);
+        b.glow_color = cur.color;
+        b.glow_opacity = cur.opacity;
+      }
+      flashApplyAllBtn(e.currentTarget);
+      syncControlsUI();
+      refreshLivePreview();
+    });
+
+    byId('outroGlowColorInput')?.addEventListener('input', e => {
+      state.outroGlowColor = e.target.value.toUpperCase();
+      if (state.outroGlowOpacity <= 0.005) state.outroGlowOpacity = 0.12;
+      focusCtaScene();
+      syncControlsUI();
+      refreshLivePreview();
+    });
+    byId('outroGlowRange')?.addEventListener('input', e => {
+      state.outroGlowOpacity = Math.max(0, Math.min(0.6, Number(e.target.value) / 100));
+      syncRangeTrack(e.target, byId('outroGlowVal'), '%');
+      focusCtaScene();
+      refreshLivePreview();
+    });
 
     byId('fontPills')?.addEventListener('click', e => {
       const btn = e.target.closest('[data-font]');
@@ -3206,22 +3664,6 @@
     byId('letteringSizeRange')?.addEventListener('input', e => {
       state.letteringSize = Number(e.target.value);
       syncRangeTrack(e.target, byId('letteringSizeVal'), ' px');
-      refreshLivePreview();
-    });
-
-    byId('letteringColorPills')?.addEventListener('click', e => {
-      const btn = e.target.closest('[data-lcol]');
-      if (!btn) return;
-      state.letteringColor = btn.dataset.lcol;
-      syncControlsUI();
-      refreshLivePreview();
-    });
-
-    byId('letteringColorInput')?.addEventListener('input', e => {
-      const val = e.target.value.toUpperCase();
-      state.letteringColor = val;
-      setColorWithHex('letteringColorInput', val);
-      byId('letteringColorPills')?.querySelectorAll('[data-lcol]').forEach(btn => btn.classList.remove('active'));
       refreshLivePreview();
     });
 
@@ -3281,33 +3723,38 @@
       refreshLivePreview();
     });
 
-    const tokenColorGroups = [
-      ['kpiColorPills', 'kpicol', 'kpiColorInput', 'kpiColor'],
-      ['arrowColorPills', 'acol', 'arrowColorInput', 'arrowColor'],
-      ['stampColorPills', 'scol', 'stampColorInput', 'stampColor'],
+    const screenTokenBindings = [
+      ['stampColorPills', 'scol', 'stampColorInput', 'stamp_color', 'stampColor', 'applyAllStampBorderBtn', s => { const st = resolveScreenStamp(s); return st.borderToken || st.borderHex; }],
+      ['stampBgPills', 'sbg', 'stampBgColorInput', 'stamp_bg', 'stampBg', 'applyAllStampBgBtn', s => resolveScreenStamp(s).bgToken],
+      ['stampTextPills', 'stcol', 'stampTextColorInput', 'stamp_text_color', 'stampTextColor', 'applyAllStampTextBtn', s => { const st = resolveScreenStamp(s); return st.textToken || st.textHex; }],
+      ['kpiColorPills', 'kpicol', 'kpiColorInput', 'kpi_color', 'kpiColor', 'applyAllKpiColorBtn', s => { const k = resolveScreenKpi(s); return k.token || k.hex; }],
+      ['letteringColorPills', 'lcol', 'letteringColorInput', 'lettering_color', 'letteringColor', 'applyAllLetteringColorBtn', s => { const l = resolveScreenLettering(s); return l.token || l.hex; }],
+      ['arrowColorPills', 'acol', 'arrowColorInput', 'arrow_color', 'arrowColor', 'applyAllArrowColorBtn', s => { const a = resolveScreenArrow(s); return a.token || a.hex; }],
     ];
-    for (const [pillsId, attr, inputId, field] of tokenColorGroups) {
-      const focusArrowIfNeeded = () => {
-        if (field !== 'arrowColor') return;
-        const val = Number(byId('releaseTime')?.value || 0);
-        if (!state.previewBg && (val < 90 || val >= 180)) {
-          player.pause();
-          player.seek(122);
-          syncSeekTrack();
-        }
+    for (const [pillsId, attr, inputId, bucketKey, globalKey, applyBtnId, getApplyAllVal] of screenTokenBindings) {
+      const setScreenTokenVal = val => {
+        migrateLegacyGlobalKey(bucketKey, globalKey);
+        const scr = getActiveEditScreen();
+        ensureBgBucket(scr)[bucketKey] = val;
+        ensureContentSceneVisible();
+        syncControlsUI();
+        refreshLivePreview();
       };
       byId(pillsId)?.addEventListener('click', e => {
         const btn = e.target.closest(`[data-${attr}]`);
         if (!btn) return;
-        state[field] = btn.dataset[attr];
-        focusArrowIfNeeded();
-        syncControlsUI();
-        refreshLivePreview();
+        setScreenTokenVal(btn.dataset[attr]);
       });
       byId(inputId)?.addEventListener('input', e => {
-        const val = e.target.value.toUpperCase();
-        state[field] = val;
-        focusArrowIfNeeded();
+        setScreenTokenVal(e.target.value.toUpperCase());
+      });
+      byId(applyBtnId)?.addEventListener('click', e => {
+        migrateLegacyGlobalKey(bucketKey, globalKey);
+        const val = getApplyAllVal(getActiveEditScreen());
+        for (const m of ['paper', 'dark', 'alert']) {
+          ensureBgBucket(m)[bucketKey] = val;
+        }
+        flashApplyAllBtn(e.currentTarget);
         syncControlsUI();
         refreshLivePreview();
       });
@@ -3821,7 +4268,7 @@
     });
 
     const INSPECTOR_TARGETS = {
-      arrow:          { tab: 'effects', sel: '#arrowColorRow',       fallbackSel: '#fxToggleList', label: 'Стрелка' },
+      arrow:          { tab: 'effects', sel: '#arrowColorCard',      fallbackSel: '#fxToggleList', label: 'Стрелка' },
       stamp:          { tab: 'effects', sel: '#stampColorRow',       fallbackSel: '#fxToggleList', label: 'Печать' },
       'cursor-click': { tab: 'effects', sel: '[data-fx="clicks"]',   label: 'Клик курсора' },
       'caption-kw':   { tab: 'text',    sel: '#keywordGroup',        label: 'Акцент слова: стиль и цвет' },
@@ -3833,7 +4280,7 @@
       'cta-card':     { tab: 'cta',     sel: '#ctaCardBgColor',      label: 'Окно CTA' },
       'cta-bg':       { tab: 'cta',     sel: '#ctaBgPills',          label: 'Фон сцены CTA', isBg: true },
       badge:          { tab: 'cards',   sel: '#cardBadgesGroup',     label: 'Значок и иконка' },
-      'card-kpi':     { tab: 'cards',   sel: '#kpiColorPills',       label: 'Доп. текст карточки' },
+      'card-kpi':     { tab: 'cards',   sel: '#kpiColorCard',        label: 'Доп. текст карточки' },
       'card-title':   { tab: 'cards',   sel: '#cardTextGroup',       label: 'Текст карточек: шрифт и цвет' },
       lettering:      { tab: 'text',    sel: '#letteringGroup',      label: 'Заметка (леттеринг)' },
       rail:           { tab: 'base',    sel: '#templatePills',       label: 'Шаблон и рельса' },
@@ -4061,6 +4508,29 @@
         }
         return { tab: 'cards', sel: '#cardShapeGroup', label: 'Карточка · форма и тень', toggleKey: 'card:shape' };
       }
+      if (hit.type === 'badge') {
+        const isAcc = Boolean(hit.inAccentCard);
+        const key = `badge:${isAcc ? 'accent' : 'normal'}:${screenKey}`;
+        const hasFill = state.badgeStyle === 'solid' || state.badgeStyle === 'bordered';
+        const inkSel = isAcc ? '#badgeInkAccentCard' : '#badgeInkNormalCard';
+        const fillSel = isAcc ? '#badgeFillAccentCard' : '#badgeFillNormalCard';
+        if (hasFill && isTabCurrentlyOpen('cards') && inspLastOpenedKey === key) {
+          return {
+            tab: 'cards',
+            sel: fillSel,
+            fallbackSel: inkSel,
+            label: isAcc ? 'Фон значка · акцентная' : 'Фон значка · обычная',
+            toggleKey: `badge-fill:${isAcc ? 'accent' : 'normal'}:${screenKey}`,
+          };
+        }
+        return {
+          tab: 'cards',
+          sel: inkSel,
+          fallbackSel: '#cardBadgesGroup',
+          label: isAcc ? 'Иконка · акцентная' : 'Иконка · обычная',
+          toggleKey: key,
+        };
+      }
       if (hit.type === 'bg') {
         if (isTabCurrentlyOpen('base') && inspLastOpenedKey === `bg:${screenKey}`) {
           return { tab: 'base', sel: '#baseTextureGroup', label: 'Узор и фактура', isBg: true, toggleKey: 'bg:texture' };
@@ -4225,6 +4695,7 @@
     state.vignetteOpacity = Number(bs.vignette_opacity ?? 0.14);
     state.whiteGlowColor = (bs.white_glow_color && bs.white_glow_color.toUpperCase() !== '#FFFFFF') ? bs.white_glow_color.toUpperCase() : '';
     state.glowOpacity = Number(bs.dark_white_glow_opacity ?? 0.18);
+    state.alertGlowOpacity = Number(bs.alert_white_glow_opacity ?? state.glowOpacity);
     state.outroGlowColor = bs.outro_glow_color || '';
     state.outroGlowOpacity = Number(bs.outro_glow_opacity ?? 0.08);
 
@@ -4252,8 +4723,12 @@
     state.shadowStyle = cd.shadow_style || 'halftone';
     state.shadowGlowColor = cd.shadow_glow_color || '';
     state.shadowGlowOpacity = cd.shadow_glow_opacity != null ? Number(cd.shadow_glow_opacity) : 0.45;
+    state.softShadowBlur = cd.soft_shadow_blur != null ? Number(cd.soft_shadow_blur) : 20;
+    state.softShadowOpacity = cd.soft_shadow_opacity != null ? Number(cd.soft_shadow_opacity) : 0.20;
     state.kpiColor = cd.kpi_color || '';
     state.stampColor = cd.stamp_color || '';
+    state.stampBg = cd.stamp_bg || '';
+    state.stampTextColor = cd.stamp_text_color || '';
     state.arrowColor = baseTokens.arrow_defaults?.color || '';
     state.halftoneOffset = Number(cd.halftone_offset ?? 18);
     state.borderWidth = Number(cd.border_width ?? 0);

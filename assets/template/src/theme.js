@@ -202,19 +202,25 @@
       if (bgStyle.pattern_size) root.style.setProperty('--bg-pattern-size', `${bgStyle.pattern_size}px`);
       if (bgStyle.grain_opacity !== undefined) root.style.setProperty('--grain-opacity', String(bgStyle.grain_opacity));
       if (bgStyle.vignette_opacity !== undefined) root.style.setProperty('--vignette-opacity', String(bgStyle.vignette_opacity));
+      const bgs = DS?.backgrounds || {};
       const whiteGlowColor = bgStyle.white_glow_color || '#FFFFFF';
       const darkWhiteGlowAlpha = bgStyle.dark_white_glow_opacity !== undefined ? Number(bgStyle.dark_white_glow_opacity) : 0.10;
       const alertWhiteGlowAlpha = bgStyle.alert_white_glow_opacity !== undefined ? Number(bgStyle.alert_white_glow_opacity) : 0.065;
       const hasCustomGlowColor = whiteGlowColor.toUpperCase() !== '#FFFFFF';
-      const paperWhiteGlowAlpha = hasCustomGlowColor ? darkWhiteGlowAlpha : 0;
+      const paperGlowCol = bgs.paper?.glow_color || whiteGlowColor;
+      const paperWhiteGlowAlpha = bgs.paper?.glow_opacity != null ? Number(bgs.paper.glow_opacity) : (hasCustomGlowColor ? darkWhiteGlowAlpha : 0);
+      const darkGlowCol = bgs.dark?.glow_color || whiteGlowColor;
+      const darkGlowAlpha = bgs.dark?.glow_opacity != null ? Number(bgs.dark.glow_opacity) : darkWhiteGlowAlpha;
+      const alertGlowCol = bgs.alert?.glow_color || whiteGlowColor;
+      const alertGlowAlpha = bgs.alert?.glow_opacity != null ? Number(bgs.alert.glow_opacity) : alertWhiteGlowAlpha;
       root.style.setProperty('--white-glow-center', bgStyle.white_glow_center || '50% 44%');
       root.style.setProperty('--white-glow-radius', bgStyle.white_glow_radius || '68%');
-      root.style.setProperty('--paper-white-glow', rgba(whiteGlowColor, paperWhiteGlowAlpha));
-      root.style.setProperty('--paper-white-glow-mid', rgba(whiteGlowColor, Number((paperWhiteGlowAlpha * 0.52).toFixed(3))));
-      root.style.setProperty('--dark-white-glow', rgba(whiteGlowColor, darkWhiteGlowAlpha));
-      root.style.setProperty('--dark-white-glow-mid', rgba(whiteGlowColor, Number((darkWhiteGlowAlpha * 0.52).toFixed(3))));
-      root.style.setProperty('--alert-white-glow', rgba(whiteGlowColor, alertWhiteGlowAlpha));
-      root.style.setProperty('--alert-white-glow-mid', rgba(whiteGlowColor, Number((alertWhiteGlowAlpha * 0.52).toFixed(3))));
+      root.style.setProperty('--paper-white-glow', rgba(paperGlowCol, paperWhiteGlowAlpha));
+      root.style.setProperty('--paper-white-glow-mid', rgba(paperGlowCol, Number((paperWhiteGlowAlpha * 0.52).toFixed(3))));
+      root.style.setProperty('--dark-white-glow', rgba(darkGlowCol, darkGlowAlpha));
+      root.style.setProperty('--dark-white-glow-mid', rgba(darkGlowCol, Number((darkGlowAlpha * 0.52).toFixed(3))));
+      root.style.setProperty('--alert-white-glow', rgba(alertGlowCol, alertGlowAlpha));
+      root.style.setProperty('--alert-white-glow-mid', rgba(alertGlowCol, Number((alertGlowAlpha * 0.52).toFixed(3))));
       const outroGlowColor = bgStyle.outro_glow_color || this.accent;
       const glowAlpha = bgStyle.outro_glow_opacity !== undefined ? Number(bgStyle.outro_glow_opacity) : 0.16;
       root.style.setProperty('--outro-glow', rgba(outroGlowColor, glowAlpha));
@@ -265,6 +271,18 @@
       root.style.setProperty('--card-border-width', `${borderW}px`);
       root.style.setProperty('--card-border-color', borderColor);
       root.style.setProperty('--shadow-offset', `${shadowOffset}px`);
+      const softBlur = cd.soft_shadow_blur !== undefined && cd.soft_shadow_blur !== null
+        ? Math.max(2, Math.min(60, Number(cd.soft_shadow_blur)))
+        : 20;
+      const softOp = cd.soft_shadow_opacity !== undefined && cd.soft_shadow_opacity !== null
+        ? Math.max(0.04, Math.min(0.8, Number(cd.soft_shadow_opacity)))
+        : 0.20;
+      root.style.setProperty('--soft-shadow-blur', `${softBlur}px`);
+      root.style.setProperty('--soft-shadow-y', `${Math.max(4, Math.round(softBlur * 0.45))}px`);
+      root.style.setProperty('--soft-shadow-card-blur', `${Math.max(4, Math.round(softBlur * 1.4))}px`);
+      root.style.setProperty('--soft-shadow-bg', `rgba(10, 12, 18, ${softOp.toFixed(3)})`);
+      root.style.setProperty('--soft-shadow-card-c1', `rgba(15, 16, 22, ${(softOp * 0.75).toFixed(3)})`);
+      root.style.setProperty('--soft-shadow-card-c2', `rgba(15, 16, 22, ${(softOp * 0.40).toFixed(3)})`);
       root.setAttribute('data-shadow-style', shadowStyle);
       root.setAttribute('data-card-surface', cd.card_surface || 'solid');
       root.setAttribute('data-badge-style', cd.badge_style || 'solid');

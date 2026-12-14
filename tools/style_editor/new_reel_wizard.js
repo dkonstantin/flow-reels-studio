@@ -3,8 +3,8 @@
 (() => {
   const byId = id => document.getElementById(id);
 
-  const CHAR_FLOW = ['format', '1', '2', '3', '4', '5', '6'];
-  const VIDEO_FLOW = ['format', '1', 'video', 'crop', '3', '4', '6'];
+  const CHAR_FLOW = ['format', '1', '2', '3', '4', '5', 'wishes', '6'];
+  const VIDEO_FLOW = ['format', '1', 'video', 'crop', '3', '4', 'wishes', '6'];
   const DONE_STEP = '7';
 
   const STEP_META = {
@@ -16,6 +16,7 @@
     '3': { tab: 'Фон', title: 'Фон сцен' },
     '4': { tab: 'GIF', title: 'Количество GIF' },
     '5': { tab: 'Озвучка', title: 'Озвучка' },
+    'wishes': { tab: 'ТЗ', title: 'Пожелания и ТЗ к ролику' },
     '6': { tab: 'Описания', title: 'Описания' },
     '7': { tab: 'Готово', title: 'Выпуск создан' },
   };
@@ -113,7 +114,6 @@
   let musicTracks = [];
   let defaultMusicPath = '';
   let defaultGifStyle = 'illustration';
-  let defaultGifDirection = '';
   let templateTouched = false;
   let bgModeTouched = false;
   let gifStyleTouched = false;
@@ -136,8 +136,6 @@
     bgMode: 'auto',
     gifCount: 8,
     gifStyle: 'illustration',
-    gifStyleMode: 'preset',
-    gifDirection: '',
     musicTrack: '__none__',
     voiceMode: 'text',
     mainFile: null,
@@ -213,6 +211,8 @@
         if (paneId === step) btn.classList.add('active');
         if (!isDone && curIdx >= 0 && idx < curIdx) btn.classList.add('done');
         btn.dataset.step = paneId;
+        btn.setAttribute('aria-label', `Шаг ${idx + 1}. ${meta.title || meta.tab}`);
+        if (paneId === step) btn.setAttribute('aria-current', 'step');
         btn.innerHTML = `<span class="nrw-step-num">${idx + 1}</span><span>${meta.tab}</span>`;
         nav.append(btn);
       });
@@ -303,6 +303,7 @@
     if (!focus) return;
     if (step === '1') setTimeout(() => byId('nrwTitle')?.focus(), 40);
     else if (step === '5' && formState.voiceMode === 'text') setTimeout(() => byId('nrwScript')?.focus(), 40);
+    else if (step === 'wishes') setTimeout(() => byId('nrwReelWishes')?.focus(), 40);
     else if (step === '6') setTimeout(() => byId('nrwDescIg')?.focus(), 40);
   }
 
@@ -389,12 +390,7 @@
     syncBgCards();
 
     if (!gifStyleTouched) {
-      const prefs = eff.animation_preferences || {};
-      defaultGifStyle = String(prefs.style || 'illustration').trim() || 'illustration';
-      defaultGifDirection = String(prefs.direction || '').trim();
-      formState.gifStyle = defaultGifStyle;
-      formState.gifDirection = defaultGifDirection;
-      formState.gifStyleMode = defaultGifDirection ? 'custom' : 'preset';
+      loadDefaultGifStyle(eff.animation_preferences);
       renderGifStyles();
     }
 
@@ -559,10 +555,15 @@
     }
   }
 
+  function loadDefaultGifStyle(prefs = {}) {
+    defaultGifStyle = (prefs.direction || (prefs.media_mode === 'image' && prefs.image_direction))
+      ? '__default__'
+      : (prefs.style || 'illustration');
+    formState.gifStyle = defaultGifStyle;
+  }
+
   function resolveSelectedGifStyleName() {
-    if (formState.gifStyleMode === 'custom') {
-      return formState.gifDirection.trim() ? 'Свой стиль' : 'Свой стиль (не задан)';
-    }
+    if (formState.gifStyle === '__default__') return 'Стиль студии';
     const found = gifStyles.find(item => item.id === formState.gifStyle);
     return found?.name || formState.gifStyle || '2D Комикс-Ризограф';
   }
@@ -577,9 +578,7 @@
     const el = byId('nrwExtraSummaryVal');
     if (!el) return;
     el.textContent = `${resolveSelectedGifStyleName()} · ${resolveSelectedMusicName()}`;
-    const styleChanged = formState.gifStyleMode === 'custom'
-      ? (formState.gifDirection.trim() !== defaultGifDirection.trim() || !defaultGifDirection)
-      : (Boolean(defaultGifDirection) || formState.gifStyle !== defaultGifStyle);
+    const styleChanged = formState.gifStyle !== defaultGifStyle;
     const musicChanged = (formState.musicTrack === '__none__' ? '' : formState.musicTrack) !== defaultMusicPath;
     el.classList.toggle('is-custom', styleChanged || musicChanged);
   }
@@ -588,10 +587,12 @@
     const grid = byId('nrwGifStyleGrid');
     if (!grid) return;
     grid.replaceChildren();
-    const isCustom = formState.gifStyleMode === 'custom';
+    const choices = defaultGifStyle === '__default__'
+      ? [{ id: '__default__', name: 'Стиль студии', short: 'Из мастера стиля' }, ...gifStyles]
+      : gifStyles;
 
-    for (const st of gifStyles) {
-      const active = !isCustom && formState.gifStyle === st.id;
+    for (const st of choices) {
+      const active = formState.gifStyle === st.id;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'nrw-gif-style-card' + (active ? ' active' : '');
@@ -622,7 +623,6 @@
       btn.append(thumb, meta);
       btn.onclick = () => {
         gifStyleTouched = true;
-        formState.gifStyleMode = 'preset';
         formState.gifStyle = st.id;
         setStatus('');
         renderGifStyles();
@@ -630,14 +630,6 @@
       grid.append(btn);
     }
 
-    const toggleBtn = byId('nrwCustomGifToggle');
-    const customBox = byId('nrwCustomGifBox');
-    const customInput = byId('nrwCustomGifInput');
-    if (toggleBtn) toggleBtn.classList.toggle('active', isCustom);
-    if (customBox) customBox.hidden = !isCustom;
-    if (customInput && document.activeElement !== customInput) {
-      customInput.value = formState.gifDirection || '';
-    }
     updateExtraSummary();
   }
 
@@ -891,9 +883,9 @@
     const chipsBox = byId('nrwResultChips');
     chipsBox.replaceChildren();
     const stylePresetObj = gifStyles.find(item => item.id === res.gifStyle);
-    const gifStyleChip = res.gifStyleLabel && res.gifStyleLabel.includes('свой стиль')
-      ? 'Стиль GIF: свой'
-      : `Стиль GIF: ${stylePresetObj?.name || res.gifStyle || 'по умолчанию'}`;
+    const gifStyleName = formState.gifStyle === '__default__'
+      ? 'из настроек студии'
+      : (stylePresetObj?.name || res.gifStyleLabel || res.gifStyle || 'по умолчанию');
     const chosenPreset = selectedModalPreset();
     const musicChip = res.musicName ? `Музыка: ${res.musicName}` : 'Без музыки';
     const items = [
@@ -905,7 +897,8 @@
       res.backgroundLabel || BG_LABELS[res.backgroundMode] || BG_LABELS.auto,
       res.skinLabel,
       `GIF ${res.gifCount} шт`,
-      gifStyleChip,
+      `Стиль GIF: ${gifStyleName}`,
+      ...(res.wishes ? ['ТЗ сохранено'] : []),
       musicChip,
       ...(res.canStartVoice ? [VOICE_PROVIDERS[res.voiceProvider]] : []),
     ];
@@ -1131,6 +1124,7 @@
     byId('nrwSlug').value = '';
     byId('nrwScript').value = '';
     if (byId('nrwVideoScript')) byId('nrwVideoScript').value = '';
+    byId('nrwReelWishes').value = '';
     if (byId('nrwDescIg')) byId('nrwDescIg').value = '';
     if (byId('nrwDescOther')) byId('nrwDescOther').value = '';
     byId('nrwMainAudioInput').value = '';
@@ -1207,11 +1201,7 @@
         ? Number(admin.production.gif_count)
         : (admin.production?.gif_percent != null ? Math.round(14 * Number(admin.production.gif_percent) / 100) : 8);
 
-      defaultGifStyle = String(tokens.animation_preferences?.style || 'illustration').trim() || 'illustration';
-      defaultGifDirection = String(tokens.animation_preferences?.direction || '').trim();
-      formState.gifStyle = defaultGifStyle;
-      formState.gifDirection = defaultGifDirection;
-      formState.gifStyleMode = defaultGifDirection ? 'custom' : 'preset';
+      loadDefaultGifStyle(tokens.animation_preferences);
 
       const prod = admin.production || {};
       musicTracks = Array.isArray(prod.music_tracks) ? prod.music_tracks : [];
@@ -1282,14 +1272,6 @@
         setStatus('Загрузите видео со звуком речи.');
         return false;
       }
-    } else if (id === '4') {
-      if (formState.gifStyleMode === 'custom' && !formState.gifDirection.trim()) {
-        setStatus('Опишите свой стиль GIF или выберите готовый стиль.');
-        const extraDetails = byId('nrwExtraDetails');
-        if (extraDetails) extraDetails.open = true;
-        byId('nrwCustomGifInput')?.focus();
-        return false;
-      }
     } else if (id === '5' && formState.sourceMode !== 'video') {
       if (formState.voiceMode === 'audio' && !formState.mainFile) {
         setStatus('Загрузите основной аудиофайл.');
@@ -1336,8 +1318,7 @@
   }
 
   async function submitCreate() {
-    const flow = getFlow();
-    const checkList = formState.sourceMode === 'video' ? ['1', 'video', '4'] : ['1', '4', '5'];
+    const checkList = formState.sourceMode === 'video' ? ['1', 'video'] : ['1', '5'];
     for (const reqStep of checkList) {
       if (!validateStep(reqStep)) {
         setStep(reqStep);
@@ -1371,8 +1352,7 @@
         skinId: isVideoMode ? '__none__' : formState.skinId,
         gifCount: formState.gifCount,
         gifStyle: formState.gifStyle,
-        gifStyleMode: formState.gifStyleMode,
-        gifDirection: formState.gifStyleMode === 'custom' ? formState.gifDirection.trim() : '',
+        wishes: byId('nrwReelWishes').value,
         musicMode: !formState.musicTrack || formState.musicTrack === '__none__' ? 'none' : 'track',
         musicTrack: formState.musicTrack || '__none__',
         voiceMode: isVideoMode ? 'video' : formState.voiceMode,
@@ -1553,23 +1533,6 @@
       if (!Number.isFinite(raw)) return;
       formState.gifCount = Math.max(0, Math.min(14, Math.round(raw)));
       syncGifPills();
-    });
-
-    byId('nrwCustomGifToggle')?.addEventListener('click', () => {
-      gifStyleTouched = true;
-      formState.gifStyleMode = formState.gifStyleMode === 'custom' ? 'preset' : 'custom';
-      setStatus('');
-      renderGifStyles();
-      if (formState.gifStyleMode === 'custom') {
-        setTimeout(() => byId('nrwCustomGifInput')?.focus(), 30);
-      }
-    });
-
-    byId('nrwCustomGifInput')?.addEventListener('input', e => {
-      gifStyleTouched = true;
-      formState.gifDirection = e.target.value;
-      if (formState.gifDirection.trim()) setStatus('');
-      updateExtraSummary();
     });
 
     byId('nrwMusicUploadInput')?.addEventListener('change', async e => {

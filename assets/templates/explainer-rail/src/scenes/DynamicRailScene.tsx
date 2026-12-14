@@ -163,7 +163,7 @@ export const DynamicRailScene: React.FC<{ chapter: DynamicChapter }> = ({ chapte
   const useScreenClickAccent = (clickTone === "yellow" || clickTone === "accent") && (isDark || activeScSet.hasCustomAccentCard);
   const customClickBgFill = withCardFill(activeScSet.accentCard, activeScSet.accentCardGradTo, activeScSet.accentCardGradAngle, SURFACE.cardOpacity);
   const yellowAccentTheme = useScreenClickAccent
-    ? { bg: customClickBgFill, fg: activeScSet.accentCardInk, border: SURFACE.borderColor, glow: `0 14px 32px color-mix(in srgb, ${activeScSet.accentCard} 45%, transparent)` }
+    ? { bg: customClickBgFill, fg: activeScSet.accentCardInk, border: activeScSet.borderColor || SURFACE.borderColor, glow: `0 14px 32px color-mix(in srgb, ${activeScSet.accentCard} 45%, transparent)` }
     : { bg: SURFACE.visualHighlight, fg: "#111111", border: "#111111", glow: "0 14px 32px rgba(255,230,0,0.45)" };
   const clickColorMap: Record<string, { bg: string; fg: string; border: string; glow: string }> = {
     accent: yellowAccentTheme,
@@ -268,7 +268,7 @@ export const DynamicRailScene: React.FC<{ chapter: DynamicChapter }> = ({ chapte
         const baseCardFg = isHighlight
           ? scSet.accentCardInk
           : (isAlert && isGlass && !SURFACE.screenCards.alert.hasCustomCardInk ? "#FFFFFF" : scSet.cardInk);
-        const baseBorderCol = SURFACE.borderColor;
+        const baseBorderCol = scSet.borderColor || SURFACE.borderColor;
 
         const explicitCodeBg = resolveExplicitCardBg(card.card_bg);
         const resolvedBaseBg = explicitCodeBg || baseCardBg;
@@ -322,12 +322,13 @@ export const DynamicRailScene: React.FC<{ chapter: DynamicChapter }> = ({ chapte
             >
               <Card
                 darkShadow={isDark}
+                bgMode={isDark ? "dark" : isAlert ? "alert" : "paper"}
                 style={{
                   width: "100%",
                   height: "100%",
                   padding: edgeToEdge ? 0 : SURFACE.mediaPadding,
                   background: seamlessBg || SURFACE.cardMediaFill || "#FFFFFF",
-                  border: `${applyColor || applyZoom ? SURFACE.borderWidth + 1 : SURFACE.borderWidth}px solid ${applyColor ? activeClickTheme.bg : SURFACE.borderColor}`,
+                  border: `${applyColor || applyZoom ? SURFACE.borderWidth + 1 : SURFACE.borderWidth}px solid ${applyColor ? activeClickTheme.bg : baseBorderCol}`,
                   ...(cardGlow ? { boxShadow: cardGlow } : {}),
                   borderRadius: SURFACE.mediaRadius,
                   display: "flex",
@@ -356,8 +357,12 @@ export const DynamicRailScene: React.FC<{ chapter: DynamicChapter }> = ({ chapte
                       left: 10,
                       right: 10,
                       bottom: 8,
-                      background: SURFACE.badgeFill || C.accent,
-                      color: SURFACE.badgeInk || "#FFFFFF",
+                      background: ((card.accent ? scSet.accentBadgeFill : scSet.badgeFill)
+                        || (!SURFACE.hasPerScreenBadgeFill ? SURFACE.badgeFill : "")
+                        || C.accent),
+                      color: ((card.accent ? scSet.accentBadgeInk : scSet.badgeInk)
+                        || (!SURFACE.hasPerScreenBadgeInk ? SURFACE.badgeInk : "")
+                        || "#FFFFFF"),
                       fontFamily: BEBAS,
                       fontSize: 22,
                       fontWeight: BEBAS_WEIGHT,
@@ -407,12 +412,13 @@ export const DynamicRailScene: React.FC<{ chapter: DynamicChapter }> = ({ chapte
             >
               <Card
                 darkShadow={isDark}
+                bgMode={isDark ? "dark" : isAlert ? "alert" : "paper"}
                 style={{
                   width: "100%",
                   height: "100%",
                   padding: padPx,
                   background: explicitVideoBg || (card.card_bg === "white" ? "#FFFFFF" : "#111116"),
-                  border: `${applyColor || applyZoom ? SURFACE.borderWidth + 1 : SURFACE.borderWidth}px solid ${applyColor ? activeClickTheme.bg : SURFACE.borderColor}`,
+                  border: `${applyColor || applyZoom ? SURFACE.borderWidth + 1 : SURFACE.borderWidth}px solid ${applyColor ? activeClickTheme.bg : baseBorderCol}`,
                   ...(cardGlow ? { boxShadow: cardGlow } : {}),
                   borderRadius: SURFACE.mediaRadius,
                   display: "flex",
@@ -465,6 +471,7 @@ export const DynamicRailScene: React.FC<{ chapter: DynamicChapter }> = ({ chapte
           >
             <Card
               darkShadow={isDark}
+              bgMode={isDark ? "dark" : isAlert ? "alert" : "paper"}
               style={{
                 width: "100%",
                 height: "100%",
@@ -489,25 +496,31 @@ export const DynamicRailScene: React.FC<{ chapter: DynamicChapter }> = ({ chapte
                 const hasIcon = Boolean(card.icon_svg);
                 const isBrandIcon = Boolean(card.icon_is_brand);
                 const bMode = SURFACE.badgeStyle || "solid";
-                const hasCustomBadgeFill = Boolean(SURFACE.badgeFill && (bMode === "solid" || bMode === "bordered"));
+                const isAccentVariant = applyColor ? (clickTone === "yellow" || clickTone === "accent") : isHighlight;
+                const legacyFill = !SURFACE.hasPerScreenBadgeFill ? SURFACE.badgeFill : undefined;
+                const legacyInk = !SURFACE.hasPerScreenBadgeInk ? SURFACE.badgeInk : undefined;
+                const customBadgeFill = (isAccentVariant ? scSet.accentBadgeFill : scSet.badgeFill) || legacyFill;
+                const customBadgeInk = (isAccentVariant ? scSet.accentBadgeInk : scSet.badgeInk) || legacyInk;
+                const hasCustomBadgeFill = Boolean(customBadgeFill && (bMode === "solid" || bMode === "bordered"));
                 const plainIcon = isDark && isHighlight && !isBrandIcon && !hasCustomBadgeFill;
                 const clickDefaultBadgeBg = (useScreenClickAccent && activeScSet.hasCustomAccentCard)
                   ? SURFACE.visualHighlight
                   : ((clickTone === "yellow" || clickTone === "accent") ? "transparent" : SURFACE.visualHighlight);
                 const clickBadgeBg = (bMode === "outline" || bMode === "minimal")
                   ? "transparent"
-                  : (SURFACE.badgeFill || clickDefaultBadgeBg);
+                  : (customBadgeFill || clickDefaultBadgeBg);
                 const isPlainClickIcon = applyColor && !hasCustomBadgeFill && clickBadgeBg === "transparent" && !isBrandIcon;
                 const showNumOnly = allowBadges && !hasIcon && !hasMultiIcons && (hasExplicitNum || (n >= 3 && card.num !== ""));
                 const badgeBg = applyColor
                   ? clickBadgeBg
-                  : (SURFACE.badgeFill || (plainIcon ? "transparent" : (isDark || isHighlight ? SURFACE.darkHighlight : C.accent)));
-                const badgeFg = SURFACE.badgeInk || (applyColor
+                  : (customBadgeFill || (plainIcon ? "transparent" : (isDark || isHighlight ? SURFACE.darkHighlight : C.accent)));
+                const badgeFg = customBadgeInk || (applyColor
                   ? (badgeBg === "transparent" ? cardFg : contrastInkHex(badgeBg))
                   : plainIcon ? (SURFACE.screenCards.dark.accentCardInk || "#111111")
+                  : customBadgeFill ? contrastInkHex(customBadgeFill)
                   : (isDark || isHighlight ? contrastInkHex(SURFACE.darkHighlight) : "#FFFFFF"));
                 const accentInk = isDark && !isHighlight ? SURFACE.darkHighlight : isHighlight ? SURFACE.visualHighlight : C.accent;
-                const useAccentGradientBadge = !SURFACE.badgeFill && !plainIcon && !applyColor && !isDark && !isHighlight && (bMode === "solid" || bMode === "bordered");
+                const useAccentGradientBadge = !customBadgeFill && !plainIcon && !applyColor && !isDark && !isHighlight && (bMode === "solid" || bMode === "bordered");
                 const resolvedBadgeBg = plainIcon || applyColor
                   ? badgeBg
                   : bMode === "soft_tint"
@@ -517,11 +530,11 @@ export const DynamicRailScene: React.FC<{ chapter: DynamicChapter }> = ({ chapte
                       : (useAccentGradientBadge ? SURFACE.accentFill : badgeBg);
                 const resolvedBadgeFg = plainIcon || applyColor
                   ? badgeFg
-                  : (SURFACE.badgeInk || ((bMode === "soft_tint" || bMode === "outline" || bMode === "minimal")
+                  : (customBadgeInk || ((bMode === "soft_tint" || bMode === "outline" || bMode === "minimal")
                     ? (isDark && isHighlight ? "#111111" : accentInk)
                     : badgeFg));
                 const resolvedBadgeBorder = bMode === "bordered"
-                  ? `2.5px solid ${SURFACE.borderColor}`
+                  ? `2.5px solid ${baseBorderCol}`
                   : bMode === "soft_tint"
                     ? (isDark || isHighlight ? "1.5px solid rgba(255,255,255,0.20)" : `1.5px solid ${C.accentGlow}`)
                     : bMode === "outline"
@@ -766,7 +779,7 @@ export const DynamicRailScene: React.FC<{ chapter: DynamicChapter }> = ({ chapte
                     letterSpacing: 1.4,
                     color: applyColor
                       ? (useScreenClickAccent ? cardFg : clickTone === "yellow" || clickTone === "accent" ? C.accentDark : clickTone === "green" ? "#FFFFFF" : SURFACE.visualHighlight)
-                      : resolveTokenColor(SURFACE.kpiColor) || (
+                      : resolveTokenColor(scSet.kpiColor || (!SURFACE.hasPerScreenKpiColor ? SURFACE.kpiColor : "")) || (
                           (isDark && isHighlight) ? C.accentDark
                           : (isDark || isHighlight ? SURFACE.darkHighlight : C.accent)
                         ),
@@ -789,8 +802,8 @@ export const DynamicRailScene: React.FC<{ chapter: DynamicChapter }> = ({ chapte
 
           const drawProgress = interpolate(t, [atSec, atSec + 0.38], [0, 1], clamp);
           const p = overlayArrowPops[oi];
-          const tone = ov.tone || (isDark ? "yellow" : "accent");
-          const customArrow = resolveTokenColor(SURFACE.arrowColor);
+          const tone = ov.tone || (isDark ? "yellow" : isAlert ? "white" : "accent");
+          const customArrow = resolveTokenColor(activeScSet.arrowColor || (!SURFACE.hasPerScreenArrowColor ? SURFACE.arrowColor : ""));
           const arrowColor = customArrow || (
             tone === "accent"
               ? C.accent
@@ -967,19 +980,30 @@ export const DynamicRailScene: React.FC<{ chapter: DynamicChapter }> = ({ chapte
         const rot = ov.rot ?? (pos.endsWith("r") ? -6 : 5);
         const isStamp = ov.type === "stamp";
         const tone = ov.tone || "yellow";
-        const defaultStampTone = isDark ? SURFACE.stampToneDark : isAlert ? SURFACE.stampToneAlert : SURFACE.stampTonePaper;
-        const stampTone = isStamp ? (ov.tone || defaultStampTone) : tone;
-        const customStampFg = isStamp ? resolveTokenColor(SURFACE.stampColor) : "";
-        const bgCol = customStampFg
-          ? (isLightHex(customStampFg) ? "rgba(24,24,29,0.92)" : "rgba(255,255,255,0.94)")
-          : isStamp
-            ? (stampTone === "yellow" ? "rgba(24,24,29,0.90)" : cardSurface === "white" ? "rgba(255,255,255,0.93)" : "rgba(17,17,22,0.88)")
-            : tone === "accent" ? C.accent : tone === "dark" ? "#111116" : SURFACE.visualHighlight;
-        const fgCol = customStampFg || (
+        const screenKey = isDark ? "dark" : isAlert ? "alert" : "paper";
+        const scStamp = SURFACE.screenStamps[screenKey];
+        const stampTone = isStamp ? (ov.tone || scStamp.tone) : tone;
+        const customStampBorder = isStamp ? resolveTokenColor(scStamp.color) : "";
+        const customStampText = isStamp ? resolveTokenColor(scStamp.textColor) : "";
+        const rawStampBg = isStamp ? String(scStamp.bg || "").trim() : "";
+        const fgCol = customStampBorder || (
           isStamp
             ? (stampTone === "yellow" ? SURFACE.visualHighlight : stampTone === "accent" ? C.accent : "#FFFFFF")
             : tone === "yellow" ? "#111111" : "#FFFFFF"
         );
+        const textCol = customStampText || fgCol;
+        let bgCol: string;
+        if (isStamp && (rawStampBg === "transparent" || rawStampBg === "none")) {
+          bgCol = "transparent";
+        } else if (isStamp && isCustomCssColor(rawStampBg)) {
+          bgCol = rawStampBg;
+        } else if (customStampBorder) {
+          bgCol = isLightHex(fgCol) ? "rgba(24,24,29,0.92)" : "rgba(255,255,255,0.94)";
+        } else if (isStamp) {
+          bgCol = stampTone === "yellow" ? "rgba(24,24,29,0.90)" : cardSurface === "white" ? "rgba(255,255,255,0.93)" : "rgba(17,17,22,0.88)";
+        } else {
+          bgCol = tone === "accent" ? C.accent : tone === "dark" ? "#111116" : SURFACE.visualHighlight;
+        }
 
         return (
           <div
@@ -1003,7 +1027,7 @@ export const DynamicRailScene: React.FC<{ chapter: DynamicChapter }> = ({ chapte
               padding: isStamp ? "4px 14px 2px" : "4px 14px 3px",
               borderRadius: SURFACE.badgeRadius,
               background: bgCol,
-              color: fgCol,
+              color: textCol,
               border: isStamp ? `4px solid ${fgCol}` : "3px solid #111111",
               outline: isStamp ? `2px solid ${fgCol}` : "none",
               outlineOffset: isStamp ? 3 : 0,

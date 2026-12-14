@@ -42,7 +42,8 @@
         }
       ],
       "overlays": [
-        { "type": "stamp", "target": 0, "pos": "tr", "text": "СТИЛЬ", "at": 14, "rot": -7 }
+        { "type": "stamp", "target": 0, "pos": "tr", "text": "СТИЛЬ", "at": 14, "rot": -7 },
+        { "type": "arrow", "from": 1, "to": 2, "at": 14 }
       ]
     },
     {
@@ -70,7 +71,8 @@
       ],
       "overlays": [
         { "type": "cursor_click", "target": 0, "at": 18, "effect": "both", "tone": "yellow" },
-        { "type": "arrow", "from": 0, "to": 1, "at": 14 }
+        { "type": "arrow", "from": 0, "to": 1, "at": 14 },
+        { "type": "stamp", "target": 1, "pos": "tl", "text": "ЭФФЕКТ", "at": 14, "rot": -6 }
       ]
     },
     {
@@ -99,7 +101,8 @@
         }
       ],
       "overlays": [
-        { "type": "stamp", "target": 0, "pos": "tr", "text": "ФИНАЛ", "at": 14, "rot": -6 }
+        { "type": "stamp", "target": 0, "pos": "tr", "text": "ФИНАЛ", "at": 14, "rot": -6 },
+        { "type": "arrow", "from": 0, "to": 1, "at": 14 }
       ]
     },
     {

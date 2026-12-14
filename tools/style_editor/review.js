@@ -30,7 +30,8 @@ const uiCardPatches = new Map();
 const previewPatchBoxes = new Map();
 const domBaseSnapshots = new WeakMap();
 let cardAutoSaveTimer = null;
-let cardSaveInFlight = null;
+const unsavedCardEdits = new Map();
+const cardSavesInFlight = new Map();
 let serverHasPendingCardEdits = false;
 let mediaPanDrag = null;
 let canvasEyedropperActive = false;
@@ -1733,7 +1734,7 @@ function addNote(region, isClick = false, hitObj = null) {
 
 function closeNote(options = {}) {
   const flush = options.flush !== false;
-  if (flush && cardEditorState && cardEditorMode === 'edit') {
+  if (flush && cardEditorState) {
     flushCardAutoSave();
   }
   stopCanvasEyedropper();
@@ -3154,6 +3155,7 @@ async function selectReel(newSlug, refresh = false, snapshot) {
   if (!newSlug) return;
   const request = ++reelSelection;
   if (!refresh) {
+    if (slug) flushCardAutoSave();
     coverPromptExpanded = null;
     shownCoverRevision = '';
     clearTimeout(cardAutoSaveTimer);
@@ -3356,11 +3358,17 @@ async function selectReel(newSlug, refresh = false, snapshot) {
     syncQuickRenderBar(curData || release);
     const approve = async (button, gate, singleVersion = false) => {
       const target = id;
+      const targetSlug = slug;
       const status = el('approvalStatus');
       button.disabled = true;
       status.textContent = '';
       syncApprovalVisibility();
       try {
+        if (!(await flushCardAutoSave())) throw Error('Не удалось сохранить правки. Попробуйте ещё раз.');
+        if (slug !== targetSlug) return;
+        if (serverHasPendingCardEdits) {
+          throw Error('Нажмите «Применить правки», дождитесь пересборки и проверьте видео перед утверждением.');
+        }
         const response = await fetch('/api/approve/' + target, {
           method: 'POST', headers: {'Content-Type': 'application/json'},
           body: JSON.stringify({gate, singleVersion}),
@@ -4376,7 +4384,7 @@ function syncQuickRenderBar(reelObj) {
   const applyBtn = el('triggerQuickRenderBtn');
   const curReel = reelObj || allReels.find(r => r.slug === slug);
   const editCount = uiCardPatches.size;
-  const hasPending = editCount > 0 || serverHasPendingCardEdits;
+  const hasPending = editCount > 0 || serverHasPendingCardEdits || unsavedCardEdits.has(slug);
   const isBusy = ['queued', 'running'].includes(curReel?.activity?.status);
   const hasVideo = Boolean(curReel?.media?.instagram || curReel?.media?.other || curReel?.hasVideo || movie.getAttribute('src'));
   const editorOpen = !form.hidden && Boolean(cardEditorState && cardEditorMode === 'edit');
@@ -4601,9 +4609,7 @@ function syncCardEditorForTarget(targetPath) {
   stopCanvasEyedropper();
   if (el('ceIconPicker')) el('ceIconPicker').hidden = true;
   if (el('ceIconToggleBtn')) el('ceIconToggleBtn').textContent = 'Выбрать';
-  if (cardEditorState && cardEditorMode === 'edit') {
-    flushCardAutoSave();
-  }
+  if (cardEditorState) flushCardAutoSave();
   cardEditorState = null;
   if (el('ceStatus')) el('ceStatus').textContent = '';
   setSavePill('');
@@ -4783,7 +4789,7 @@ function onCardDraftChanged(opts = {}) {
     uiCardPatches.delete(st.pKey);
   }
   persistCardPatches();
-  st.needsSave = true;
+  queueCardEdit(st);
   if (el('ceRevertBtn')) el('ceRevertBtn').disabled = !changed;
   applyCardLivePreview();
   renderNotes();
@@ -4830,11 +4836,10 @@ function buildEditRequestBody(st, draftOverride) {
   };
 }
 
-function applyServerUpdateToMap(st, data, body) {
+function applyServerUpdateToMap(st, upd, body) {
   const kind = st.kind || 'card';
   const sc = map?.screens?.[st.screenIndex];
   if (!sc) return;
-  const upd = data?.updated?.[0];
   if (kind === 'lettering') {
     sc.lettering = upd ? upd.lettering : (body.patch.text ? { ...(typeof sc.lettering === 'object' && sc.lettering ? sc.lettering : {}), text: body.patch.text } : null);
   } else if (kind === 'label') {
@@ -4846,69 +4851,89 @@ function applyServerUpdateToMap(st, data, body) {
   }
 }
 
+function queueCardEdit(st) {
+  if (!slug) return;
+  let edits = unsavedCardEdits.get(slug);
+  if (!edits) {
+    edits = new Map();
+    unsavedCardEdits.set(slug, edits);
+  }
+  st.needsSave = true;
+  edits.set(st.pKey, { st, body: buildEditRequestBody(st) });
+}
+
 async function flushCardAutoSave() {
   clearTimeout(cardAutoSaveTimer);
   cardAutoSaveTimer = null;
-  const st = cardEditorState;
-  if (!st || !st.needsSave || !slug) {
-    if (cardSaveInFlight) {
-      try { await cardSaveInFlight; } catch {}
-    }
-    return true;
-  }
-  const snapKey = st.pKey;
-  const body = buildEditRequestBody(st);
-  if (body.kind === 'label' && !String(body.patch.label || '').trim()) {
-    return true;
-  }
-  st.needsSave = false;
-  setSavePill('saving');
+  const target = slug;
+  if (!target) return true;
 
-  const run = (async () => {
-    const resp = await fetch(`/api/plan/${encodeURIComponent(slug)}/card`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-    const data = await resp.json().catch(() => ({}));
-    if (!resp.ok || !data.ok) throw Error(data.error || 'Не удалось сохранить правку');
-    applyServerUpdateToMap(st, data, body);
-    serverHasPendingCardEdits = !data.revertedToClean;
-    if (cardEditorState && cardEditorState.pKey === snapKey) {
-      setSavePill('saved');
-      if (el('ceStatus')) el('ceStatus').textContent = '';
+  let edits;
+  while ((edits = unsavedCardEdits.get(target))?.size) {
+    const activeSave = cardSavesInFlight.get(target);
+    if (activeSave) {
+      if (!(await activeSave)) return false;
+      continue;
     }
-    syncQuickRenderBar();
-    return true;
-  })();
 
-  cardSaveInFlight = run;
-  try {
-    return await run;
-  } catch (err) {
-    if (cardEditorState === st) {
-      st.needsSave = true;
-      setSavePill('');
-      if (el('ceStatus')) el('ceStatus').textContent = err.message;
-    }
-    return false;
-  } finally {
-    if (cardSaveInFlight === run) cardSaveInFlight = null;
+    const batch = [...edits.entries()];
+    const run = (async () => {
+      try {
+        const resp = await fetch(`/api/plan/${encodeURIComponent(target)}/card`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ edits: batch.map(([, edit]) => edit.body) }),
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data.ok) throw Error(data.error || 'Не удалось сохранить правки');
+        batch.forEach(([key, edit], index) => {
+          if (edits.get(key) === edit) {
+            edits.delete(key);
+            edit.st.needsSave = false;
+          }
+          if (target === slug) applyServerUpdateToMap(edit.st, data.updated?.[index], edit.body);
+        });
+        if (!edits.size) unsavedCardEdits.delete(target);
+        if (target === slug) {
+          serverHasPendingCardEdits = !data.revertedToClean;
+          if (cardEditorState && batch.some(([key]) => key === cardEditorState.pKey) && !edits.has(cardEditorState.pKey)) {
+            setSavePill('saved');
+            if (el('ceStatus')) el('ceStatus').textContent = '';
+          }
+          syncQuickRenderBar();
+        }
+        return true;
+      } catch (error) {
+        if (target === slug && !form.hidden && cardEditorMode === 'edit') {
+          setSavePill('');
+          if (el('ceStatus')) el('ceStatus').textContent = error.message;
+        } else if (target === slug) {
+          reportClientError('Сохранение правок', error.message);
+        }
+        return false;
+      }
+    })();
+    cardSavesInFlight.set(target, run);
+    const saved = await run;
+    cardSavesInFlight.delete(target);
+    if (!saved) return false;
   }
+  return true;
 }
 
 async function revertCardEditByKey(pKey) {
   const entry = uiCardPatches.get(pKey);
   if (!entry || !slug) return;
-  const body = buildEditRequestBody(entry, entry.baseline);
+  const target = slug;
+  const st = cardEditorState?.pKey === pKey ? cardEditorState : { ...entry, pKey };
+  st.draft = { ...entry.baseline };
+  queueCardEdit(st);
   uiCardPatches.delete(pKey);
   persistCardPatches();
 
-  if (cardEditorState && cardEditorState.pKey === pKey) {
-    cardEditorState.draft = { ...entry.baseline };
-    cardEditorState.needsSave = false;
+  if (cardEditorState === st) {
     updateCardEditorControlsFromDraft();
-    setSavePill('');
+    setSavePill('saving');
   }
   applyElementPatchToDom({ ...entry, draft: entry.baseline });
   refreshEditableMark();
@@ -4916,22 +4941,7 @@ async function revertCardEditByKey(pKey) {
   renderNotes();
   syncQuickRenderBar();
 
-  try {
-    const resp = await fetch(`/api/plan/${encodeURIComponent(slug)}/card`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-    const data = await resp.json().catch(() => ({}));
-    if (resp.ok && data.ok) {
-      applyServerUpdateToMap(entry, data, body);
-    }
-    if (uiCardPatches.size === 0 || data.revertedToClean) {
-      serverHasPendingCardEdits = false;
-      syncQuickRenderBar();
-      refreshProduction();
-    }
-  } catch {}
+  if (await flushCardAutoSave() && slug === target) refreshProduction();
 }
 
 async function revertCurrentCard() {
@@ -4942,7 +4952,7 @@ async function revertCurrentCard() {
     return;
   }
   st.draft = { ...st.baseline };
-  st.needsSave = true;
+  queueCardEdit(st);
   updateCardEditorControlsFromDraft();
   applyCardLivePreview();
   await flushCardAutoSave();
@@ -4953,10 +4963,11 @@ async function revertCurrentCard() {
 
 async function saveAndCloseCardEdit() {
   const btn = el('ceSaveEditBtn');
+  const editor = cardEditorState;
   if (btn) btn.disabled = true;
   try {
     const ok = await flushCardAutoSave();
-    if (!ok) return;
+    if (!ok || cardEditorState !== editor) return;
     persistCardPatches();
     closeNote({ flush: false });
     showMark(null);
@@ -5060,11 +5071,12 @@ function buildCardPatchPayload(st) {
 
 async function triggerCardQuickRender(btn) {
   if (!slug) return;
+  const target = slug;
   const renBtn = btn || el('triggerQuickRenderBtn');
   if (renBtn) renBtn.disabled = true;
   try {
     const saved = await flushCardAutoSave();
-    if (!saved) return;
+    if (!saved || slug !== target) return;
     resumeTime = (pending?.frame ?? frame()) / (map?.fps || 30);
     resumePlaying = false;
     if (!form.hidden) {
@@ -5074,7 +5086,7 @@ async function triggerCardQuickRender(btn) {
     const resp = await fetch('/api/batch', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ slugs: [slug], action: 'quick_render' }),
+      body: JSON.stringify({ slugs: [target], action: 'quick_render' }),
     });
     const data = await resp.json().catch(() => ({}));
     if (!resp.ok && !String(data.error || '').includes('уже в очереди')) {

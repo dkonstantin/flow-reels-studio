@@ -7,12 +7,12 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" href="/studio-header.css?v=20261123_01">
   <link rel="stylesheet" href="/mouth_editor.css?v=4-20261130">
-  <link rel="stylesheet" href="/wizard.css?v=20261201_02">
+  <link rel="stylesheet" href="/wizard.css?v=20261211_03">
   <script src="/release_player.js?v=20261121_03" defer></script>
   <script src="/stage-sound.js?v=20261123_01" defer></script>
-  <script src="/mouth_editor.js?v=3-20261130" defer></script>
-  <script src="/preset_preview.js?v=20261201_02" defer></script>
-  <script src="/wizard.js?v=20261208_02" defer></script>
+  <script src="/mouth_editor.js?v=4-20261211" defer></script>
+  <script src="/preset_preview.js?v=20261211_03" defer></script>
+  <script src="/wizard.js?v=20261211_03" defer></script>
 </head>
 <body class="wizard-page">
   <header class="studio-header">
@@ -364,16 +364,30 @@
                       <output id="vignetteVal" class="range-val">14%</output>
                     </div>
                   </div>
-                  <div class="acc-row">
-                    <span class="acc-row-label">Подсветка сцен</span>
-                    <div class="pill-row align-center" style="gap:10px">
-                      <div class="color-chip-hex-wrap" title="Цвет свечения фона сцен">
-                        <input type="color" id="whiteGlowColorInput" value="#FFFFFF" aria-label="Цвет подсветки фона сцен">
-                        <input type="text" class="hex-input" data-hex-for="whiteGlowColorInput" value="#FFFFFF" maxlength="7" spellcheck="false" autocomplete="off" aria-label="HEX цвет подсветки сцен">
+                  <div class="color-card sc-color-card" id="screenGlowCard" data-sc-prop="glow_color">
+                    <div class="sc-head">
+                      <span class="sc-title">
+                        <span>Свечение фона</span>
+                        <span class="sc-badge" data-sc-badge><i class="sc-badge-dot"></i><span data-sc-name>Светлый</span></span>
+                      </span>
+                      <div class="sc-actions">
+                        <button type="button" class="mini-reset-link" id="resetScreenGlowBtn" title="Сбросить свечение активного экрана по умолчанию">авто</button>
+                        <button type="button" class="mini-apply-all" id="applyAllBgGlowBtn" title="Применить цвет и интенсивность свечения ко всем экранам">На все</button>
+                      </div>
+                    </div>
+                    <div class="sc-body">
+                      <div class="color-card-ctrl">
+                        <input type="color" id="screenBgGlowColor" value="#FFFFFF" aria-label="Цвет свечения фона активного экрана">
+                        <input type="text" class="hex-input" data-hex-for="screenBgGlowColor" value="#FFFFFF" maxlength="7" spellcheck="false" autocomplete="off" aria-label="HEX цвет свечения фона">
                       </div>
                       <div class="range-row" style="flex:1;min-width:110px">
-                        <input type="range" id="glowRange" min="0" max="40" step="2" value="18" aria-label="Подсветка фона сцен">
-                        <output id="glowVal" class="range-val">18%</output>
+                        <input type="range" id="screenBgGlowRange" min="0" max="60" step="2" value="0" aria-label="Интенсивность свечения фона активного экрана">
+                        <output id="screenBgGlowVal" class="range-val">0%</output>
+                      </div>
+                      <div class="sc-dots" id="screenBgGlowDots">
+                        <button type="button" class="sc-dot" data-sc-switch="paper" title="Светлый экран" aria-label="Светлый экран"></button>
+                        <button type="button" class="sc-dot" data-sc-switch="dark" title="Тёмный экран" aria-label="Тёмный экран"></button>
+                        <button type="button" class="sc-dot" data-sc-switch="alert" title="Акцентный экран" aria-label="Акцентный экран"></button>
                       </div>
                     </div>
                   </div>
@@ -431,14 +445,30 @@
                       </div>
                     </div>
                   </div>
-                  <div class="acc-row" id="kpiColorRow" title="Дополнительная строка под заголовком карточки (например, «9:16 ФОРМАТ»)">
-                    <span class="acc-row-label">Доп. текст</span>
-                    <div class="pill-row align-center" id="kpiColorPills">
-                      <button type="button" class="choice-pill" data-kpicol="">Авто</button>
-                      <button type="button" class="choice-pill" data-kpicol="accent">Акцент</button>
-                      <div class="color-chip-hex-wrap" title="Свой цвет доп. текста карточки">
-                        <input type="color" id="kpiColorInput" aria-label="Цвет доп. текста карточки">
-                        <input type="text" class="hex-input" data-hex-for="kpiColorInput" maxlength="7" spellcheck="false" autocomplete="off" aria-label="HEX цвет доп. текста карточки">
+                  <div class="color-card sc-color-card" id="kpiColorCard" title="Дополнительная строка под заголовком карточки (например, «9:16 ФОРМАТ»)">
+                    <div class="sc-head">
+                      <span class="sc-title">
+                        <span>Доп. текст</span>
+                        <span class="sc-badge" data-sc-badge><i class="sc-badge-dot"></i><span data-sc-name>Светлый</span></span>
+                      </span>
+                      <div class="sc-actions">
+                        <button type="button" class="mini-apply-all" id="applyAllKpiColorBtn" title="Применить цвет доп. текста на все экраны">На все</button>
+                        <div class="sc-dots" id="kpiColorDots">
+                          <button type="button" class="sc-dot" data-sc-switch="paper" title="Светлый экран" aria-label="Светлый экран"></button>
+                          <button type="button" class="sc-dot" data-sc-switch="dark" title="Тёмный экран" aria-label="Тёмный экран"></button>
+                          <button type="button" class="sc-dot" data-sc-switch="alert" title="Акцентный экран" aria-label="Акцентный экран"></button>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="sc-sub-row">
+                      <div class="pill-row align-center" id="kpiColorPills">
+                        <button type="button" class="choice-pill" data-kpicol="">Авто</button>
+                        <button type="button" class="choice-pill" data-kpicol="accent">Акцент</button>
+                        <button type="button" class="choice-pill" data-kpicol="yellow">Выделение</button>
+                        <div class="color-chip-hex-wrap" title="Свой цвет доп. текста карточки">
+                          <input type="color" id="kpiColorInput" aria-label="Цвет доп. текста карточки">
+                          <input type="text" class="hex-input" data-hex-for="kpiColorInput" maxlength="7" spellcheck="false" autocomplete="off" aria-label="HEX цвет доп. текста карточки">
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -574,6 +604,30 @@
                       <button type="button" class="choice-pill" data-shadow="none">Нет</button>
                     </div>
                   </div>
+                  <div class="color-card sc-color-card" id="screenShadowCard">
+                    <div class="sc-head">
+                      <span class="sc-title">
+                        <span>Тень для экрана</span>
+                        <span class="sc-badge" data-sc-badge><i class="sc-badge-dot"></i><span data-sc-name>Светлый</span></span>
+                      </span>
+                      <div class="sc-actions">
+                        <button type="button" class="mini-apply-all" id="applyAllShadowBtn" title="Применить тень активного экрана ко всем экранам">На все</button>
+                        <div class="sc-dots" id="screenShadowDots">
+                          <button type="button" class="sc-dot" data-sc-switch="paper" title="Светлый экран" aria-label="Светлый экран"></button>
+                          <button type="button" class="sc-dot" data-sc-switch="dark" title="Тёмный экран" aria-label="Тёмный экран"></button>
+                          <button type="button" class="sc-dot" data-sc-switch="alert" title="Акцентный экран" aria-label="Акцентный экран"></button>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="pill-row" id="screenShadowPills">
+                      <button type="button" class="choice-pill" data-scr-shadow="">Общая</button>
+                      <button type="button" class="choice-pill" data-scr-shadow="halftone">Полутон</button>
+                      <button type="button" class="choice-pill" data-scr-shadow="hard">Жёсткая</button>
+                      <button type="button" class="choice-pill" data-scr-shadow="soft">Мягкая</button>
+                      <button type="button" class="choice-pill" data-scr-shadow="glow">Свечение</button>
+                      <button type="button" class="choice-pill" data-scr-shadow="none">Нет</button>
+                    </div>
+                  </div>
                   <div class="acc-row" id="shadowOffsetRow">
                     <span class="acc-row-label">Сдвиг тени</span>
                     <div class="pill-row" id="shadowOffsetPills">
@@ -583,16 +637,56 @@
                       <button type="button" class="choice-pill" data-offset="24">24 px</button>
                     </div>
                   </div>
-                  <div class="acc-row" id="shadowGlowRow">
-                    <span class="acc-row-label">Свечение <button type="button" class="mini-reset-link" id="resetShadowGlowBtn" title="Брать из главного акцента">авто</button></span>
-                    <div class="pill-row align-center" style="gap:10px">
-                      <div class="color-chip-hex-wrap" title="Цвет свечения карточек">
+                  <div class="color-card sc-color-card" id="softShadowRow" hidden>
+                    <div class="sc-head">
+                      <span class="sc-title">
+                        <span>Мягкая тень</span>
+                        <span class="sc-badge" data-sc-badge><i class="sc-badge-dot"></i><span data-sc-name>Светлый</span></span>
+                      </span>
+                      <div class="sc-actions">
+                        <button type="button" class="mini-reset-link" id="resetSoftShadowBtn" title="Вернуть размытие и плотность по умолчанию">авто</button>
+                        <button type="button" class="mini-apply-all" id="applyAllSoftShadowBtn" title="Применить параметры мягкой тени ко всем экранам">На все</button>
+                      </div>
+                    </div>
+                    <div class="sc-sub-row">
+                      <span class="acc-row-label" style="min-width:74px">Размытие</span>
+                      <div class="range-row" style="flex:1;min-width:130px">
+                        <input type="range" id="softShadowBlurRange" min="4" max="44" step="2" value="20" aria-label="Резкость и размытие мягкой тени (меньше — резче)">
+                        <output id="softShadowBlurVal" class="range-val">20 px</output>
+                      </div>
+                    </div>
+                    <div class="sc-sub-row">
+                      <span class="acc-row-label" style="min-width:74px">Плотность</span>
+                      <div class="range-row" style="flex:1;min-width:130px">
+                        <input type="range" id="softShadowOpacityRange" min="8" max="60" step="2" value="20" aria-label="Плотность мягкой тени">
+                        <output id="softShadowOpacityVal" class="range-val">20%</output>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="color-card sc-color-card" id="shadowGlowRow">
+                    <div class="sc-head">
+                      <span class="sc-title">
+                        <span>Свечение карточек</span>
+                        <span class="sc-badge" data-sc-badge><i class="sc-badge-dot"></i><span data-sc-name>Светлый</span></span>
+                      </span>
+                      <div class="sc-actions">
+                        <button type="button" class="mini-reset-link" id="resetShadowGlowBtn" title="Брать из главного акцента">авто</button>
+                        <button type="button" class="mini-apply-all" id="applyAllShadowGlowBtn" title="Применить цвет и яркость свечения ко всем экранам">На все</button>
+                      </div>
+                    </div>
+                    <div class="sc-body">
+                      <div class="color-card-ctrl">
                         <input type="color" id="shadowGlowColorInput" aria-label="Цвет свечения карточек">
                         <input type="text" class="hex-input" data-hex-for="shadowGlowColorInput" maxlength="7" spellcheck="false" autocomplete="off" aria-label="HEX цвет свечения карточек">
                       </div>
                       <div class="range-row" style="flex:1;min-width:110px">
                         <input type="range" id="shadowGlowOpacityRange" min="10" max="100" step="5" value="45" aria-label="Яркость свечения карточек">
                         <output id="shadowGlowOpacityVal" class="range-val">45%</output>
+                      </div>
+                      <div class="sc-dots" id="shadowGlowDots">
+                        <button type="button" class="sc-dot" data-sc-switch="paper" title="Светлый экран" aria-label="Светлый экран"></button>
+                        <button type="button" class="sc-dot" data-sc-switch="dark" title="Тёмный экран" aria-label="Тёмный экран"></button>
+                        <button type="button" class="sc-dot" data-sc-switch="alert" title="Акцентный экран" aria-label="Акцентный экран"></button>
                       </div>
                     </div>
                   </div>
@@ -603,9 +697,28 @@
                       <button type="button" class="choice-pill" data-bw="2">2 px</button>
                       <button type="button" class="choice-pill" data-bw="3">3 px</button>
                       <button type="button" class="choice-pill" data-bw="4">4 px</button>
-                      <div class="color-chip-hex-wrap" title="Цвет рамки и жёсткой тени">
-                        <input type="color" id="borderColorInput" aria-label="Цвет рамки">
+                    </div>
+                  </div>
+                  <div class="color-card sc-color-card" id="borderColorCard" title="Цвет рамки карточек и точек полутоновой тени">
+                    <div class="sc-head">
+                      <span class="sc-title">
+                        <span>Цвет обводки</span>
+                        <span class="sc-badge" data-sc-badge><i class="sc-badge-dot"></i><span data-sc-name>Светлый</span></span>
+                      </span>
+                      <div class="sc-actions">
+                        <button type="button" class="mini-reset-link" id="resetBorderColorBtn" title="Брать цвет обводки автоматически для этого экрана">авто</button>
+                        <button type="button" class="mini-apply-all" id="applyAllBorderColorBtn" title="Применить цвет обводки ко всем экранам">На все</button>
+                      </div>
+                    </div>
+                    <div class="sc-body">
+                      <div class="color-card-ctrl">
+                        <input type="color" id="borderColorInput" aria-label="Цвет рамки активного экрана">
                         <input type="text" class="hex-input" data-hex-for="borderColorInput" maxlength="7" spellcheck="false" autocomplete="off" aria-label="HEX цвет рамки">
+                      </div>
+                      <div class="sc-dots" id="borderColorDots">
+                        <button type="button" class="sc-dot" data-sc-switch="paper" title="Светлый экран" aria-label="Светлый экран"></button>
+                        <button type="button" class="sc-dot" data-sc-switch="dark" title="Тёмный экран" aria-label="Тёмный экран"></button>
+                        <button type="button" class="sc-dot" data-sc-switch="alert" title="Акцентный экран" aria-label="Акцентный экран"></button>
                       </div>
                     </div>
                   </div>
@@ -639,34 +752,98 @@
                       <button type="button" class="choice-pill" data-bradius="999">Круг</button>
                     </div>
                   </div>
-                  <div class="color-grid-2">
-                    <div class="color-card sc-color-card badge-color-card" id="badgeFillCard">
-                      <span class="color-card-label">Фон значка <button type="button" class="mini-reset-link" id="resetBadgeFillBtn" title="Брать из акцента">авто</button></span>
+                  <div class="color-grid-2" id="badgeFillGrid">
+                    <div class="color-card sc-color-card badge-color-card" id="badgeFillNormalCard">
+                      <div class="sc-head">
+                        <span class="sc-title">
+                          <span>Фон · обычная</span>
+                          <span class="sc-badge" data-sc-badge><i class="sc-badge-dot"></i><span data-sc-name>Светлый</span></span>
+                        </span>
+                        <div class="sc-actions">
+                          <button type="button" class="mini-reset-link" id="resetBadgeFillBtn" title="Брать фон значка автоматически">авто</button>
+                          <button type="button" class="mini-apply-all" id="applyAllBadgeFillBtn" title="Применить фон значка обычной карточки ко всем экранам">На все</button>
+                        </div>
+                      </div>
                       <div class="sc-body">
                         <div class="color-card-ctrl">
-                          <input type="color" id="badgeFillColor" aria-label="Цвет заливки значка">
+                          <input type="color" id="badgeFillColor" aria-label="Фон значка обычной карточки">
                           <input type="text" class="hex-input" data-hex-for="badgeFillColor" maxlength="7" spellcheck="false" autocomplete="off">
                         </div>
-                        <div class="sc-dots badge-quick-dots" id="badgeFillDots">
-                          <button type="button" class="sc-dot" data-qfill="accent" title="Главный акцент" aria-label="Фон значка: главный акцент"></button>
-                          <button type="button" class="sc-dot" data-qfill="highlight" title="Жёлтый / выделение" aria-label="Фон значка: жёлтый"></button>
-                          <button type="button" class="sc-dot" data-qfill="#111111" title="Чёрный" aria-label="Фон значка: чёрный"></button>
-                          <button type="button" class="sc-dot" data-qfill="#FFFFFF" title="Белый" aria-label="Фон значка: белый"></button>
+                        <div class="sc-dots" id="badgeFillDots">
+                          <button type="button" class="sc-dot" data-sc-switch="paper" title="Светлый экран" aria-label="Светлый экран"></button>
+                          <button type="button" class="sc-dot" data-sc-switch="dark" title="Тёмный экран" aria-label="Тёмный экран"></button>
+                          <button type="button" class="sc-dot" data-sc-switch="alert" title="Акцентный экран" aria-label="Акцентный экран"></button>
                         </div>
                       </div>
                     </div>
-                    <div class="color-card sc-color-card badge-color-card" id="badgeInkCard">
-                      <span class="color-card-label">Цвет иконки <button type="button" class="mini-reset-link" id="resetBadgeInkBtn" title="Автоматический цвет по стилю">авто</button></span>
+                    <div class="color-card sc-color-card badge-color-card" id="badgeFillAccentCard">
+                      <div class="sc-head">
+                        <span class="sc-title">
+                          <span>Фон · акцентная</span>
+                          <span class="sc-badge" data-sc-badge><i class="sc-badge-dot"></i><span data-sc-name>Светлый</span></span>
+                        </span>
+                        <div class="sc-actions">
+                          <button type="button" class="mini-reset-link" id="resetAccentBadgeFillBtn" title="Брать фон значка акцентной карточки автоматически">авто</button>
+                          <button type="button" class="mini-apply-all" id="applyAllAccentBadgeFillBtn" title="Применить фон значка акцентной карточки ко всем экранам">На все</button>
+                        </div>
+                      </div>
                       <div class="sc-body">
                         <div class="color-card-ctrl">
-                          <input type="color" id="badgeInkColor" aria-label="Цвет символа иконки">
+                          <input type="color" id="accentBadgeFillColor" aria-label="Фон значка акцентной карточки">
+                          <input type="text" class="hex-input" data-hex-for="accentBadgeFillColor" maxlength="7" spellcheck="false" autocomplete="off">
+                        </div>
+                        <div class="sc-dots" id="accentBadgeFillDots">
+                          <button type="button" class="sc-dot" data-sc-switch="paper" title="Светлый экран" aria-label="Светлый экран"></button>
+                          <button type="button" class="sc-dot" data-sc-switch="dark" title="Тёмный экран" aria-label="Тёмный экран"></button>
+                          <button type="button" class="sc-dot" data-sc-switch="alert" title="Акцентный экран" aria-label="Акцентный экран"></button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="color-grid-2" id="badgeInkGrid">
+                    <div class="color-card sc-color-card badge-color-card" id="badgeInkNormalCard">
+                      <div class="sc-head">
+                        <span class="sc-title">
+                          <span>Иконка · обычная</span>
+                          <span class="sc-badge" data-sc-badge><i class="sc-badge-dot"></i><span data-sc-name>Светлый</span></span>
+                        </span>
+                        <div class="sc-actions">
+                          <button type="button" class="mini-reset-link" id="resetBadgeInkBtn" title="Автоматический цвет иконки обычной карточки">авто</button>
+                          <button type="button" class="mini-apply-all" id="applyAllBadgeInkBtn" title="Применить цвет иконки обычной карточки ко всем экранам">На все</button>
+                        </div>
+                      </div>
+                      <div class="sc-body">
+                        <div class="color-card-ctrl">
+                          <input type="color" id="badgeInkColor" aria-label="Цвет иконки обычной карточки">
                           <input type="text" class="hex-input" data-hex-for="badgeInkColor" maxlength="7" spellcheck="false" autocomplete="off">
                         </div>
-                        <div class="sc-dots badge-quick-dots" id="badgeInkDots">
-                          <button type="button" class="sc-dot" data-qink="#FFFFFF" title="Белый" aria-label="Цвет иконки: белый"></button>
-                          <button type="button" class="sc-dot" data-qink="#111111" title="Чёрный" aria-label="Цвет иконки: чёрный"></button>
-                          <button type="button" class="sc-dot" data-qink="accent" title="Главный акцент" aria-label="Цвет иконки: главный акцент"></button>
-                          <button type="button" class="sc-dot" data-qink="highlight" title="Жёлтый / выделение" aria-label="Цвет иконки: жёлтый"></button>
+                        <div class="sc-dots" id="badgeInkDots">
+                          <button type="button" class="sc-dot" data-sc-switch="paper" title="Светлый экран" aria-label="Светлый экран"></button>
+                          <button type="button" class="sc-dot" data-sc-switch="dark" title="Тёмный экран" aria-label="Тёмный экран"></button>
+                          <button type="button" class="sc-dot" data-sc-switch="alert" title="Акцентный экран" aria-label="Акцентный экран"></button>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="color-card sc-color-card badge-color-card" id="badgeInkAccentCard">
+                      <div class="sc-head">
+                        <span class="sc-title">
+                          <span>Иконка · акцентная</span>
+                          <span class="sc-badge" data-sc-badge><i class="sc-badge-dot"></i><span data-sc-name>Светлый</span></span>
+                        </span>
+                        <div class="sc-actions">
+                          <button type="button" class="mini-reset-link" id="resetAccentBadgeInkBtn" title="Автоматический цвет иконки акцентной карточки">авто</button>
+                          <button type="button" class="mini-apply-all" id="applyAllAccentBadgeInkBtn" title="Применить цвет иконки акцентной карточки ко всем экранам">На все</button>
+                        </div>
+                      </div>
+                      <div class="sc-body">
+                        <div class="color-card-ctrl">
+                          <input type="color" id="accentBadgeInkColor" aria-label="Цвет иконки акцентной карточки">
+                          <input type="text" class="hex-input" data-hex-for="accentBadgeInkColor" maxlength="7" spellcheck="false" autocomplete="off">
+                        </div>
+                        <div class="sc-dots" id="accentBadgeInkDots">
+                          <button type="button" class="sc-dot" data-sc-switch="paper" title="Светлый экран" aria-label="Светлый экран"></button>
+                          <button type="button" class="sc-dot" data-sc-switch="dark" title="Тёмный экран" aria-label="Тёмный экран"></button>
+                          <button type="button" class="sc-dot" data-sc-switch="alert" title="Акцентный экран" aria-label="Акцентный экран"></button>
                         </div>
                       </div>
                     </div>
@@ -798,14 +975,30 @@
                         <output id="letteringSizeVal" class="range-val">58 px</output>
                       </div>
                     </div>
-                    <div class="acc-row">
-                      <span class="acc-row-label">Цвет</span>
-                      <div class="pill-row align-center" id="letteringColorPills">
-                        <button type="button" class="choice-pill" data-lcol="">Авто</button>
-                        <button type="button" class="choice-pill" data-lcol="accent">Акцент</button>
-                        <div class="color-chip-hex-wrap" title="Свой цвет леттеринга">
-                          <input type="color" id="letteringColorInput" aria-label="Свой цвет леттеринга">
-                          <input type="text" class="hex-input" data-hex-for="letteringColorInput" maxlength="7" spellcheck="false" autocomplete="off" aria-label="HEX цвет леттеринга">
+                    <div class="color-card sc-color-card" id="letteringColorCard">
+                      <div class="sc-head">
+                        <span class="sc-title">
+                          <span>Цвет заметки</span>
+                          <span class="sc-badge" data-sc-badge><i class="sc-badge-dot"></i><span data-sc-name>Светлый</span></span>
+                        </span>
+                        <div class="sc-actions">
+                          <button type="button" class="mini-apply-all" id="applyAllLetteringColorBtn" title="Применить цвет заметки ко всем экранам">На все</button>
+                          <div class="sc-dots" id="letteringColorDots">
+                            <button type="button" class="sc-dot" data-sc-switch="paper" title="Светлый экран" aria-label="Светлый экран"></button>
+                            <button type="button" class="sc-dot" data-sc-switch="dark" title="Тёмный экран" aria-label="Тёмный экран"></button>
+                            <button type="button" class="sc-dot" data-sc-switch="alert" title="Акцентный экран" aria-label="Акцентный экран"></button>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="sc-sub-row">
+                        <div class="pill-row align-center" id="letteringColorPills">
+                          <button type="button" class="choice-pill" data-lcol="">Авто</button>
+                          <button type="button" class="choice-pill" data-lcol="accent">Акцент</button>
+                          <button type="button" class="choice-pill" data-lcol="yellow">Выделение</button>
+                          <div class="color-chip-hex-wrap" title="Свой цвет леттеринга">
+                            <input type="color" id="letteringColorInput" aria-label="Свой цвет леттеринга">
+                            <input type="text" class="hex-input" data-hex-for="letteringColorInput" maxlength="7" spellcheck="false" autocomplete="off" aria-label="HEX цвет леттеринга">
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -825,15 +1018,32 @@
                       </span>
                       <span class="fx-switch" aria-hidden="true"></span>
                     </button>
-                    <div class="acc-row fx-sub-row" id="arrowColorRow">
-                      <span class="acc-row-label">Цвет стрелок</span>
-                      <div class="pill-row align-center" id="arrowColorPills">
-                        <button type="button" class="choice-pill" data-acol="">Авто</button>
-                        <button type="button" class="choice-pill" data-acol="accent">Акцент</button>
-                        <button type="button" class="choice-pill" data-acol="yellow">Выделение</button>
-                        <div class="color-chip-hex-wrap" title="Свой цвет стрелок">
-                          <input type="color" id="arrowColorInput" aria-label="Цвет стрелок">
-                          <input type="text" class="hex-input" data-hex-for="arrowColorInput" maxlength="7" spellcheck="false" autocomplete="off" aria-label="HEX цвет стрелок">
+                    <div class="fx-sub-stack" id="arrowColorRow">
+                      <div class="color-card sc-color-card" id="arrowColorCard">
+                        <div class="sc-head">
+                          <span class="sc-title">
+                            <span>Цвет стрелок</span>
+                            <span class="sc-badge" data-sc-badge><i class="sc-badge-dot"></i><span data-sc-name>Светлый</span></span>
+                          </span>
+                          <div class="sc-actions">
+                            <button type="button" class="mini-apply-all" id="applyAllArrowColorBtn" title="Применить цвет стрелок ко всем экранам">На все</button>
+                            <div class="sc-dots" id="arrowColorDots">
+                              <button type="button" class="sc-dot" data-sc-switch="paper" title="Светлый экран" aria-label="Светлый экран"></button>
+                              <button type="button" class="sc-dot" data-sc-switch="dark" title="Тёмный экран" aria-label="Тёмный экран"></button>
+                              <button type="button" class="sc-dot" data-sc-switch="alert" title="Акцентный экран" aria-label="Акцентный экран"></button>
+                            </div>
+                          </div>
+                        </div>
+                        <div class="sc-sub-row">
+                          <div class="pill-row align-center" id="arrowColorPills">
+                            <button type="button" class="choice-pill" data-acol="">Авто</button>
+                            <button type="button" class="choice-pill" data-acol="accent">Акцент</button>
+                            <button type="button" class="choice-pill" data-acol="yellow">Выделение</button>
+                            <div class="color-chip-hex-wrap" title="Свой цвет стрелок">
+                              <input type="color" id="arrowColorInput" aria-label="Цвет стрелок">
+                              <input type="text" class="hex-input" data-hex-for="arrowColorInput" maxlength="7" spellcheck="false" autocomplete="off" aria-label="HEX цвет стрелок">
+                            </div>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -845,15 +1055,87 @@
                       </span>
                       <span class="fx-switch" aria-hidden="true"></span>
                     </button>
-                    <div class="acc-row fx-sub-row" id="stampColorRow">
-                      <span class="acc-row-label">Цвет печатей</span>
-                      <div class="pill-row align-center" id="stampColorPills">
-                        <button type="button" class="choice-pill" data-scol="">Авто</button>
-                        <button type="button" class="choice-pill" data-scol="accent">Акцент</button>
-                        <button type="button" class="choice-pill" data-scol="yellow">Выделение</button>
-                        <div class="color-chip-hex-wrap" title="Свой цвет печатей">
-                          <input type="color" id="stampColorInput" aria-label="Цвет печатей">
-                          <input type="text" class="hex-input" data-hex-for="stampColorInput" maxlength="7" spellcheck="false" autocomplete="off" aria-label="HEX цвет печатей">
+                    <div class="fx-sub-stack" id="stampColorRow">
+                      <div class="color-card sc-color-card" id="stampBorderCard">
+                        <div class="sc-head">
+                          <span class="sc-title">
+                            <span>Рамка печати</span>
+                            <span class="sc-badge" data-sc-badge><i class="sc-badge-dot"></i><span data-sc-name>Светлый</span></span>
+                          </span>
+                          <div class="sc-actions">
+                            <button type="button" class="mini-apply-all" id="applyAllStampBorderBtn" title="Применить цвет рамки печати на все экраны">На все</button>
+                            <div class="sc-dots" id="stampBorderDots">
+                              <button type="button" class="sc-dot" data-sc-switch="paper" title="Светлый экран" aria-label="Светлый экран"></button>
+                              <button type="button" class="sc-dot" data-sc-switch="dark" title="Тёмный экран" aria-label="Тёмный экран"></button>
+                              <button type="button" class="sc-dot" data-sc-switch="alert" title="Акцентный экран" aria-label="Акцентный экран"></button>
+                            </div>
+                          </div>
+                        </div>
+                        <div class="sc-sub-row">
+                          <div class="pill-row align-center" id="stampColorPills">
+                            <button type="button" class="choice-pill" data-scol="">Авто</button>
+                            <button type="button" class="choice-pill" data-scol="accent">Акцент</button>
+                            <button type="button" class="choice-pill" data-scol="yellow">Выделение</button>
+                            <div class="color-chip-hex-wrap" title="Свой цвет рамки печати">
+                              <input type="color" id="stampColorInput" aria-label="Цвет рамки печати">
+                              <input type="text" class="hex-input" data-hex-for="stampColorInput" maxlength="7" spellcheck="false" autocomplete="off" aria-label="HEX цвет рамки печати">
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="color-card sc-color-card" id="stampBgCard">
+                        <div class="sc-head">
+                          <span class="sc-title">
+                            <span>Фон внутри печати</span>
+                            <span class="sc-badge" data-sc-badge><i class="sc-badge-dot"></i><span data-sc-name>Светлый</span></span>
+                          </span>
+                          <div class="sc-actions">
+                            <button type="button" class="mini-apply-all" id="applyAllStampBgBtn" title="Применить фон внутри печати на все экраны">На все</button>
+                            <div class="sc-dots" id="stampBgDots">
+                              <button type="button" class="sc-dot" data-sc-switch="paper" title="Светлый экран" aria-label="Светлый экран"></button>
+                              <button type="button" class="sc-dot" data-sc-switch="dark" title="Тёмный экран" aria-label="Тёмный экран"></button>
+                              <button type="button" class="sc-dot" data-sc-switch="alert" title="Акцентный экран" aria-label="Акцентный экран"></button>
+                            </div>
+                          </div>
+                        </div>
+                        <div class="sc-sub-row">
+                          <div class="pill-row align-center" id="stampBgPills">
+                            <button type="button" class="choice-pill" data-sbg="">Авто</button>
+                            <button type="button" class="choice-pill" data-sbg="transparent">Прозрачный</button>
+                            <div class="color-chip-hex-wrap" title="Свой цвет заливки внутри печати">
+                              <input type="color" id="stampBgColorInput" aria-label="Цвет фона внутри печати">
+                              <input type="text" class="hex-input" data-hex-for="stampBgColorInput" maxlength="7" spellcheck="false" autocomplete="off" aria-label="HEX цвет фона внутри печати">
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="color-card sc-color-card" id="stampTextCard">
+                        <div class="sc-head">
+                          <span class="sc-title">
+                            <span>Текст внутри печати</span>
+                            <span class="sc-badge" data-sc-badge><i class="sc-badge-dot"></i><span data-sc-name>Светлый</span></span>
+                          </span>
+                          <div class="sc-actions">
+                            <button type="button" class="mini-apply-all" id="applyAllStampTextBtn" title="Применить цвет текста внутри печати на все экраны">На все</button>
+                            <div class="sc-dots" id="stampTextDots">
+                              <button type="button" class="sc-dot" data-sc-switch="paper" title="Светлый экран" aria-label="Светлый экран"></button>
+                              <button type="button" class="sc-dot" data-sc-switch="dark" title="Тёмный экран" aria-label="Тёмный экран"></button>
+                              <button type="button" class="sc-dot" data-sc-switch="alert" title="Акцентный экран" aria-label="Акцентный экран"></button>
+                            </div>
+                          </div>
+                        </div>
+                        <div class="sc-sub-row">
+                          <div class="pill-row align-center" id="stampTextPills">
+                            <button type="button" class="choice-pill" data-stcol="">Как рамка</button>
+                            <button type="button" class="choice-pill" data-stcol="accent">Акцент</button>
+                            <button type="button" class="choice-pill" data-stcol="yellow">Выделение</button>
+                            <div class="color-chip-hex-wrap" title="Свой цвет текста внутри печати">
+                              <input type="color" id="stampTextColorInput" aria-label="Цвет текста внутри печати">
+                              <input type="text" class="hex-input" data-hex-for="stampTextColorInput" maxlength="7" spellcheck="false" autocomplete="off" aria-label="HEX цвет текста внутри печати">
+                            </div>
+                          </div>
                         </div>
                       </div>
                     </div>

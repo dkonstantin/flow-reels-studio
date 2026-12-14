@@ -153,6 +153,62 @@ export const BRAND = {
   telegramUrl: (dsBrand.telegram_url as string) || "t.me/your_bot",
 };
 
+const hasPerScreenBorderColor = (["paper", "dark", "alert"] as const).some((mode) =>
+  Boolean(dsAny.backgrounds?.[mode]?.border_color));
+const hasPerScreenArrowColor = (["paper", "dark", "alert"] as const).some((mode) =>
+  Boolean(dsAny.backgrounds?.[mode]?.arrow_color));
+const hasPerScreenKpiColor = (["paper", "dark", "alert"] as const).some((mode) =>
+  Boolean(dsAny.backgrounds?.[mode]?.kpi_color));
+
+const resolveScreenShadow = (mode: "paper" | "dark" | "alert") => {
+  const bucket = dsAny.backgrounds?.[mode] || {};
+  const shadowStyle = (bucket.shadow_style as "halftone" | "hard" | "soft" | "glow" | "none")
+    || (dsCard.shadow_style as "halftone" | "hard" | "soft" | "glow" | "none")
+    || "halftone";
+  const shadowGlowColor = (bucket.shadow_glow_color as string) || (dsCard.shadow_glow_color as string) || P.accent;
+  const shadowGlowOpacity = bucket.shadow_glow_opacity != null
+    ? Number(bucket.shadow_glow_opacity)
+    : (dsCard.shadow_glow_opacity != null ? Number(dsCard.shadow_glow_opacity) : 0.45);
+  const softShadowBlur = bucket.soft_shadow_blur != null
+    ? Math.max(2, Math.min(60, Number(bucket.soft_shadow_blur)))
+    : (dsCard.soft_shadow_blur != null ? Math.max(2, Math.min(60, Number(dsCard.soft_shadow_blur))) : 20);
+  const softShadowOpacity = bucket.soft_shadow_opacity != null
+    ? Math.max(0.04, Math.min(0.8, Number(bucket.soft_shadow_opacity)))
+    : (dsCard.soft_shadow_opacity != null ? Math.max(0.04, Math.min(0.8, Number(dsCard.soft_shadow_opacity))) : 0.20);
+  const isGlassMode = dsCard.card_surface === "glass";
+  const autoBorderCol = isGlassMode
+    ? (mode === "dark" ? "rgba(255,255,255,0.22)" : (mode === "alert" ? "rgba(255,255,255,0.28)" : "#111111"))
+    : (mode === "dark" ? "rgba(255,255,255,0.22)" : "#111111");
+  const borderColor = (bucket.border_color as string)
+    || (!hasPerScreenBorderColor ? (dsCard.border_color as string) : "")
+    || autoBorderCol;
+  return {
+    shadowStyle,
+    shadowGlowColor,
+    shadowGlowOpacity,
+    shadowGlowCss: hexToRgba(shadowGlowColor, shadowGlowOpacity),
+    softShadowBlur,
+    softShadowOpacity,
+    badgeFill: (bucket.badge_fill as string) || "",
+    badgeInk: (bucket.badge_ink as string) || "",
+    accentBadgeFill: (bucket.accent_badge_fill as string) || "",
+    accentBadgeInk: (bucket.accent_badge_ink as string) || "",
+    arrowColor: (bucket.arrow_color as string) || "",
+    kpiColor: (bucket.kpi_color as string) || "",
+    borderColor,
+  };
+};
+
+const hasPerScreenBadgeFill = (["paper", "dark", "alert"] as const).some((mode) =>
+  Boolean(dsAny.backgrounds?.[mode]?.badge_fill || dsAny.backgrounds?.[mode]?.accent_badge_fill));
+const hasPerScreenBadgeInk = (["paper", "dark", "alert"] as const).some((mode) =>
+  Boolean(dsAny.backgrounds?.[mode]?.badge_ink || dsAny.backgrounds?.[mode]?.accent_badge_ink));
+
+const legacyWhiteGlowColor = (dsBgStyle.white_glow_color as string) || "#FFFFFF";
+const legacyHasCustomGlow = legacyWhiteGlowColor.toUpperCase() !== "#FFFFFF";
+const legacyDarkGlowOp = Number(dsBgStyle.dark_white_glow_opacity ?? 0.10);
+const legacyAlertGlowOp = Number(dsBgStyle.alert_white_glow_opacity ?? 0.065);
+
 export const SURFACE = {
   accentFill: accentFillCss,
   accentGradient: {
@@ -166,6 +222,11 @@ export const SURFACE = {
   badgeRadius: Number(dsCard.badge_radius ?? dsCard.radius ?? 26) / 1.5,
   badgeFill: dsCard.badge_fill as string | undefined,
   badgeInk: dsCard.badge_ink as string | undefined,
+  hasPerScreenBadgeFill,
+  hasPerScreenBadgeInk,
+  hasPerScreenBorderColor,
+  hasPerScreenArrowColor,
+  hasPerScreenKpiColor,
   cardMediaFill: (dsCard.media_fill || dsCard.sticker_card_bg) as string | undefined,
   accentText: (dsCard.badge_ink || "#FFFFFF") as string,
   cardGap: Number(dsCard.gap ?? 21) / 1.5,
@@ -179,6 +240,8 @@ export const SURFACE = {
   shadowGlowColor: (dsCard.shadow_glow_color as string) || P.accent,
   shadowGlowOpacity: dsCard.shadow_glow_opacity != null ? Number(dsCard.shadow_glow_opacity) : 0.45,
   shadowGlowCss: hexToRgba((dsCard.shadow_glow_color as string) || P.accent, dsCard.shadow_glow_opacity != null ? Number(dsCard.shadow_glow_opacity) : 0.45),
+  softShadowBlur: dsCard.soft_shadow_blur != null ? Math.max(2, Math.min(60, Number(dsCard.soft_shadow_blur))) : 20,
+  softShadowOpacity: dsCard.soft_shadow_opacity != null ? Math.max(0.04, Math.min(0.8, Number(dsCard.soft_shadow_opacity))) : 0.20,
   cardSurface: (dsCard.card_surface as "solid" | "glass") || "solid",
   cardOpacity: dsCard.card_opacity != null ? Number(dsCard.card_opacity) : undefined,
   badgeStyle: (dsCard.badge_style as "solid" | "bordered" | "soft_tint" | "outline" | "minimal") || "solid",
@@ -199,14 +262,15 @@ export const SURFACE = {
   screenCards: {
     paper: {
       card: (dsAny.backgrounds?.paper?.card as string) || "#FFFFFF",
-      cardInk: (dsAny.backgrounds?.paper?.card_ink as string) || (dsAny.backgrounds?.paper?.ink as string) || "#111111",
+      cardInk: (dsAny.backgrounds?.paper?.card_ink as string) || contrastInkHex((dsAny.backgrounds?.paper?.card as string) || "#FFFFFF"),
       cardGradTo: (dsAny.backgrounds?.paper?.card_grad_to as string) || "",
       cardGradAngle: Number(dsAny.backgrounds?.paper?.card_grad_angle ?? 135),
       hasCustomAccentCard: Boolean(dsAny.backgrounds?.paper?.accent_card || dsAny.backgrounds?.paper?.accent_card_grad_to),
       accentCard: (dsAny.backgrounds?.paper?.accent_card as string) || (dsAny.backgrounds?.dark?.card as string) || "#141416",
-      accentCardInk: (dsAny.backgrounds?.paper?.accent_card_ink as string) || (dsAny.backgrounds?.paper?.accent_card ? contrastInkHex(dsAny.backgrounds.paper.accent_card) : "#FFFFFF"),
+      accentCardInk: (dsAny.backgrounds?.paper?.accent_card_ink as string) || contrastInkHex((dsAny.backgrounds?.paper?.accent_card as string) || (dsAny.backgrounds?.dark?.card as string) || "#141416"),
       accentCardGradTo: (dsAny.backgrounds?.paper?.accent_card_grad_to as string) || "",
       accentCardGradAngle: Number(dsAny.backgrounds?.paper?.accent_card_grad_angle ?? 135),
+      ...resolveScreenShadow("paper"),
     },
     dark: {
       card: (dsAny.backgrounds?.dark?.card as string) || "#18181b",
@@ -215,21 +279,57 @@ export const SURFACE = {
       cardGradAngle: Number(dsAny.backgrounds?.dark?.card_grad_angle ?? 135),
       hasCustomAccentCard: Boolean(dsAny.backgrounds?.dark?.accent_card || dsAny.backgrounds?.dark?.accent_card_grad_to),
       accentCard: (dsAny.backgrounds?.dark?.accent_card as string) || (dsAny.backgrounds?.dark?.highlight as string) || "#FFE600",
-      accentCardInk: (dsAny.backgrounds?.dark?.accent_card_ink as string) || (dsAny.backgrounds?.dark?.accent_card ? contrastInkHex(dsAny.backgrounds.dark.accent_card) : (dsAny.backgrounds?.paper?.ink as string) || "#111111"),
+      accentCardInk: (dsAny.backgrounds?.dark?.accent_card_ink as string) || contrastInkHex((dsAny.backgrounds?.dark?.accent_card as string) || (dsAny.backgrounds?.dark?.highlight as string) || "#FFE600"),
       accentCardGradTo: (dsAny.backgrounds?.dark?.accent_card_grad_to as string) || "",
       accentCardGradAngle: Number(dsAny.backgrounds?.dark?.accent_card_grad_angle ?? 135),
+      ...resolveScreenShadow("dark"),
     },
     alert: {
-      card: (dsAny.backgrounds?.alert?.card as string) || (dsAny.backgrounds?.paper?.card as string) || "#FFFFFF",
-      cardInk: (dsAny.backgrounds?.alert?.card_ink as string) || (dsAny.backgrounds?.paper?.ink as string) || "#111111",
+      card: (dsAny.backgrounds?.alert?.card as string) || "#FFFFFF",
+      cardInk: (dsAny.backgrounds?.alert?.card_ink as string) || contrastInkHex((dsAny.backgrounds?.alert?.card as string) || "#FFFFFF"),
       cardGradTo: (dsAny.backgrounds?.alert?.card_grad_to as string) || "",
       cardGradAngle: Number(dsAny.backgrounds?.alert?.card_grad_angle ?? 135),
       hasCustomCardInk: Boolean(dsAny.backgrounds?.alert?.card_ink),
       hasCustomAccentCard: Boolean(dsAny.backgrounds?.alert?.accent_card || dsAny.backgrounds?.alert?.accent_card_grad_to),
       accentCard: (dsAny.backgrounds?.alert?.accent_card as string) || "#111111",
-      accentCardInk: (dsAny.backgrounds?.alert?.accent_card_ink as string) || (dsAny.backgrounds?.alert?.accent_card ? contrastInkHex(dsAny.backgrounds.alert.accent_card) : "#FFFFFF"),
+      accentCardInk: (dsAny.backgrounds?.alert?.accent_card_ink as string) || contrastInkHex((dsAny.backgrounds?.alert?.accent_card as string) || "#111111"),
       accentCardGradTo: (dsAny.backgrounds?.alert?.accent_card_grad_to as string) || "",
       accentCardGradAngle: Number(dsAny.backgrounds?.alert?.accent_card_grad_angle ?? 135),
+      ...resolveScreenShadow("alert"),
+    },
+  },
+  screenStamps: {
+    paper: {
+      tone: (dsAny.backgrounds?.paper?.stamp_tone as string) || "accent",
+      color: (dsAny.backgrounds?.paper?.stamp_color as string) || (dsCard.stamp_color as string) || "",
+      bg: (dsAny.backgrounds?.paper?.stamp_bg as string) || (dsCard.stamp_bg as string) || "",
+      textColor: (dsAny.backgrounds?.paper?.stamp_text_color as string) || (dsCard.stamp_text_color as string) || "",
+    },
+    dark: {
+      tone: (dsAny.backgrounds?.dark?.stamp_tone as string) || "yellow",
+      color: (dsAny.backgrounds?.dark?.stamp_color as string) || (dsCard.stamp_color as string) || "",
+      bg: (dsAny.backgrounds?.dark?.stamp_bg as string) || (dsCard.stamp_bg as string) || "",
+      textColor: (dsAny.backgrounds?.dark?.stamp_text_color as string) || (dsCard.stamp_text_color as string) || "",
+    },
+    alert: {
+      tone: (dsAny.backgrounds?.alert?.stamp_tone as string) || "yellow",
+      color: (dsAny.backgrounds?.alert?.stamp_color as string) || (dsCard.stamp_color as string) || "",
+      bg: (dsAny.backgrounds?.alert?.stamp_bg as string) || (dsCard.stamp_bg as string) || "",
+      textColor: (dsAny.backgrounds?.alert?.stamp_text_color as string) || (dsCard.stamp_text_color as string) || "",
+    },
+  },
+  bgGlow: {
+    paper: {
+      color: (dsAny.backgrounds?.paper?.glow_color as string) || legacyWhiteGlowColor,
+      opacity: dsAny.backgrounds?.paper?.glow_opacity != null ? Number(dsAny.backgrounds.paper.glow_opacity) : (legacyHasCustomGlow ? legacyDarkGlowOp : 0),
+    },
+    dark: {
+      color: (dsAny.backgrounds?.dark?.glow_color as string) || legacyWhiteGlowColor,
+      opacity: dsAny.backgrounds?.dark?.glow_opacity != null ? Number(dsAny.backgrounds.dark.glow_opacity) : legacyDarkGlowOp,
+    },
+    alert: {
+      color: (dsAny.backgrounds?.alert?.glow_color as string) || legacyWhiteGlowColor,
+      opacity: dsAny.backgrounds?.alert?.glow_opacity != null ? Number(dsAny.backgrounds.alert.glow_opacity) : legacyAlertGlowOp,
     },
   },
   stampTonePaper: (dsAny.backgrounds?.paper?.stamp_tone as string) || "accent",
@@ -238,11 +338,11 @@ export const SURFACE = {
   kpiColor: (dsCard.kpi_color as string) || "",
   stampColor: (dsCard.stamp_color as string) || "",
   arrowColor: (dsArrows.color as string) || "",
-  whiteGlowColor: (dsBgStyle.white_glow_color as string) || "#FFFFFF",
+  whiteGlowColor: legacyWhiteGlowColor,
   whiteGlowCenter: (dsBgStyle.white_glow_center as string) || "50% 44%",
   whiteGlowRadius: (dsBgStyle.white_glow_radius as string) || "68%",
-  darkWhiteGlowOpacity: Number(dsBgStyle.dark_white_glow_opacity ?? 0.10),
-  alertWhiteGlowOpacity: Number(dsBgStyle.alert_white_glow_opacity ?? 0.065),
+  darkWhiteGlowOpacity: legacyDarkGlowOp,
+  alertWhiteGlowOpacity: legacyAlertGlowOp,
   visualHighlight: dsAny.backgrounds?.dark?.highlight as string || dsAny.arrow_defaults?.colors?.yellow as string || "#FFE600",
   visualSuccess: dsAny.arrow_defaults?.colors?.green as string || "#05C46B",
   darkHighlight: (dsAny.backgrounds?.dark?.highlight as string) || (dsCap.dark_keyword_color as string) || "#FFE600",

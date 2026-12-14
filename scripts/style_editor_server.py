@@ -296,12 +296,10 @@ def run_stage(slug, build, action):
     wf_state = studio_workflow.workflow(slug, build)
     primary = wf_state["primaryPlatform"]
     single_ver = wf_state["singleVersion"]
-    existing_files = studio_preview.review_files(slug, build)
     if action == "quick_render":
-        has_other = existing_files["other"].is_file()
-        has_clean = existing_files["clean"].is_file()
-        target_plat = "all" if (not single_ver and (has_other or has_clean)) else primary
-        commands = [["render", slug, "--platform", target_plat]]
+        # Правка плана сбрасывает утверждение черновика. Остальные версии
+        # можно собрать после повторного утверждения основной версии.
+        commands = [["render", slug, "--platform", primary]]
     else:
         commands = ([["prep-voice", slug], ["lint-voice", slug], ["voice", slug]] if action == "voice"
                     else [["materials", slug]] if action == "materials"
@@ -357,8 +355,6 @@ def run_stage(slug, build, action):
             try:
                 import studio_calibration
                 studio_calibration.record_review(slug, build, "Ручная правка карточки в редакторе студии")
-                if not single_ver and files["other"].is_file():
-                    studio_calibration.auto_record_other_review(slug, build)
             except Exception:
                 pass
         else:

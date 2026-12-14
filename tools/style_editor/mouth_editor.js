@@ -365,22 +365,23 @@
       const c2 = -bendPx / ((span / 2) * (span / 2));
       const hMax = span * 0.17 * cal.opening;
 
+      const lipPts = [];
       const topPts = [];
       const botPts = [];
-      const steps = 28;
+      const steps = 32;
       for (let i = 0; i <= steps; i++) {
         const xx = x0 + (span * i) / steps;
         const dx = xx - cx;
         const yy = c0 + c1 * dx + c2 * dx * dx;
         const u = dx / (span / 2);
-        const w = Math.pow(Math.max(0, Math.cos((u * Math.PI) / 2.5)), 1.5);
-        const ex = hMax * 0.94 * w;
-        topPts.push([xx, yy]);
-        botPts.push([xx, yy + ex * 0.9]);
+        const w = (i === 0 || i === steps) ? 0 : Math.max(0, Math.cos((u * Math.PI) / 2));
+        lipPts.push([xx, yy]);
+        topPts.push([xx, yy - 0.16 * hMax * w]);
+        botPts.push([xx, yy + 0.96 * hMax * w]);
       }
 
-      const lipPathD = topPts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
-      const cavPts = topPts.concat(botPts.slice().reverse());
+      const lipPathD = lipPts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+      const cavPts = topPts.concat(botPts.slice(1, -1).reverse());
       const cavPathD = cavPts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ') + ' Z';
 
       const strokeScale = Math.max(1.2, span / 90);
@@ -457,7 +458,7 @@
         'data-handle': 'bend',
       });
 
-      const jawY = c0 + hMax * 0.94 * 0.9;
+      const jawY = c0 + hMax * 0.96;
       const jawDot = svgEl('rect', {
         x: (cx - handleR * 0.95).toFixed(1),
         y: (jawY - handleR * 0.55).toFixed(1),
@@ -591,7 +592,7 @@
         const ymid = (cal.left[1] + cal.right[1]) / 2;
         const c0 = ymid * imgH + cal.bend * imgW;
         const distPx = Math.max(4, ny * imgH - c0);
-        const nextOpening = distPx / (span * 0.17 * 0.94 * 0.9);
+        const nextOpening = distPx / (span * 0.17 * 0.96);
         cal.opening = clamp(Number(nextOpening.toFixed(2)), 0.55, 1.45);
         syncControlSliders();
       }

@@ -829,6 +829,7 @@ def build_scaffold_plan(project_dir: Path, assets_dir: Path | None = None) -> di
             pose = poses[idx % len(poses)]
             char_schedule.append([sec_val, pose])
 
+    wishes = meta.get("wishes") or meta.get("visual_wishes") or app_prefs.get("visual_wishes")
     plan = {
         "version": "1.0",
         "title": meta.get("title", project_dir.name),
@@ -840,6 +841,7 @@ def build_scaffold_plan(project_dir: Path, assets_dir: Path | None = None) -> di
         "cta": meta.get("cta", {}),
         **({"cta_voice_start_frame": cta_split_f} if (has_ig_cta and not calibration and cta_split_f is not None) else {}),
         **({"speaker_video": speaker_video} if speaker_video_enabled else {}),
+        **({"wishes": wishes} if isinstance(wishes, str) and wishes.strip() else {}),
         "character_schedule": char_schedule,
         "cover": {
             "headline": "",
@@ -1227,7 +1229,12 @@ def validate_plan(plan: dict, sync_gifs_dir: Path | None = None, project_dir: Pa
 
         if prev_card_count == len(cards):
             card_count_streak += 1
-            if card_count_streak >= 2:
+            allow_third_three_card_screen = (
+                card_count_streak == 2
+                and len(cards) == 3
+                and sc.get("allow_three_card_repeat") is True
+            )
+            if card_count_streak >= 2 and not allow_third_three_card_screen:
                 errors.append(
                     f"{loc}: плотность контента ({len(cards)} плашек) повторяется 3 экрана подряд! "
                     f"Чередуйте ритм: меняйте число плашек от экрана к экрану "

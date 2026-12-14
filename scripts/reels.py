@@ -390,10 +390,13 @@ def _materialize_reel(slug):
     metadata(slug, build, save=True)
     is_calibration = (build / "calibration-inputs.json").is_file()
     if not is_calibration and plan.get("editorial_ready") is False:
+        from studio_workflow import reel_wishes
+        wishes = reel_wishes(build)
+        wishes_hint = f"\n\nУчтите ТЗ клиента при режиссуре сцен.\nТЗ клиента:\n{wishes}" if wishes else ""
         print(
             f"Субтитры ({len(plan['captions'])} фраз) и каркас таймингов готовы: {source}\n"
             f"Следующий шаг (режиссура сцен): перепишите label, плашки (num/kpi/тезис), оверлеи, lettering, фоны и сюжеты GIF (с card.text для текстовых GIF), "
-            f"установите \"editorial_ready\": true и запустите ./reel materials {slug}"
+            f"установите \"editorial_ready\": true и запустите ./reel materials {slug}{wishes_hint}"
         )
         return
     errs, warns = validate_plan(plan, project_dir=build)

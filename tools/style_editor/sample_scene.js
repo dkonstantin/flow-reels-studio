@@ -23,6 +23,7 @@ window.SCENE_PLAN = {
       ],
       overlays: [
         { type: 'stamp', target: 0, pos: 'tr', text: 'СТИЛЬ', at: 16, rot: -7 },
+        { type: 'arrow', from: 1, to: 2, at: 18 },
       ],
       lettering: { text: 'Живой текст\nрядом с кадром', at: 12, arrow: 'none' },
     },
@@ -39,7 +40,8 @@ window.SCENE_PLAN = {
       ],
       overlays: [
         { type: 'cursor_click', target: 0, at: 20, effect: 'both', tone: 'yellow' },
-        { type: 'arrow', from: 0, to: 1, at: 22 },
+        { type: 'arrow', from: 0, to: 1, at: 18 },
+        { type: 'stamp', target: 1, pos: 'tl', text: 'ЭФФЕКТ', at: 20, rot: -6 },
       ],
       lettering: { text: 'Контрастный\nтёмный режим', at: 12, arrow: 'none' },
     },
@@ -56,6 +58,7 @@ window.SCENE_PLAN = {
       ],
       overlays: [
         { type: 'stamp', target: 0, pos: 'tr', text: 'ФИНАЛ', at: 16, rot: -6 },
+        { type: 'arrow', from: 0, to: 1, at: 18 },
       ],
       lettering: { text: 'Своя палитра\nбез кода', at: 12, arrow: 'none' },
     },
